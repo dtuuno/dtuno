@@ -1,0 +1,22 @@
+@startuml
+
+[*] --> LobbyState
+
+LobbyState -> StartTurnState
+StartTurnState -> DrawCardsPlayedState
+StartTurnState --> PlayCardState
+StartTurnState --> DrawState
+
+DrawState --> DrawState
+DrawState -> PlayCardState
+
+PlayCardState --> SequentialPlayState
+SequentialPlayState <-- DrawCardsPlayedState
+
+SequentialPlayState --> EndTurnState
+EndTurnState --> StartTurnState
+DrawCardsPlayedState -> EndTurnState
+
+PlayCardState --> [*]
+
+@enduml

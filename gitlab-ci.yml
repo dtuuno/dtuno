@@ -1,0 +1,16 @@
+image: maven:3.9.6-eclipse-temurin-21
+
+stages:
+  - test
+
+cache:
+  paths:
+    - .m2/repository
+
+maven_test:
+  stage: test
+  script:
+    - mvn -B test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
