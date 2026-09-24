@@ -245,7 +245,7 @@ export class UnoGameEngine {
     }
 
     const hand = this.hands[playerIndex].cards;
-    const stored = hand.find((c) => c.color === card.color && c.value === card.value);
+    const stored = hand.find((c) => c.color === card.color && c.value === card.value || (isWildCard(card.value) && c.value === card.value));
     if (!stored) return { ok: false, reason: 'Card not in hand' };
 
     // After drawing a playable card you are committed to that card or passing.
