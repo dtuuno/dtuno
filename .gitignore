@@ -1,2 +1,27 @@
+# IDE / editor
 .idea/
+.vscode/
+*.iml
+
+# Java (legacy, kept for reference)
 /target/
+
+# Node
+node_modules/
+dist/
+build/
+.svelte-kit/
+*.tsbuildinfo
+
+# Env / secrets — never commit real .env files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Prisma local migrations cache (kept, but generated client is not)
+backend/prisma/*.db
+
+# OS
+.DS_Store
+Thumbs.db
