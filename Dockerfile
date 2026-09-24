@@ -1,0 +1,40 @@
+# ---- deps: install production dependencies only ----
+FROM node:20-alpine AS deps
+WORKDIR /app
+
+COPY dtuno/package.json dtuno/package-lock.json ./
+RUN npm ci --omit=dev
+
+# ---- build: install all deps and build the app ----
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+COPY dtuno/package.json dtuno/package-lock.json ./
+RUN npm ci
+
+COPY dtuno/ ./
+RUN npm run build
+
+# ---- runner: minimal production image ----
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+# Non-root user for security
+RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+
+# Copy production dependencies and build output
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
+COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
+
+USER nextjs
+
+EXPOSE 3000
+
+CMD ["npm", "start"]
