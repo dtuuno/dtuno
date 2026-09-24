@@ -11,7 +11,7 @@ export default async function UsersPage() {
       <ul>
         {users.map((u) => (
           <li key={u.id}>
-            {u.name ?? "Unnamed"} — {u.email}
+            {u.name ?? "Unnamed"} — {u.email} — {u.id}
           </li>
         ))}
       </ul>
