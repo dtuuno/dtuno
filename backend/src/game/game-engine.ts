@@ -208,6 +208,12 @@ export class UnoGameEngine {
       return { drawn, playerIndex, turnEnded: true };
     }
 
+    for (const card of this.hands[playerIndex].cards) {
+      if (this.isPlayable(card, playerIndex)) {
+        return { drawn: [], playerIndex, turnEnded: false };
+      }
+    }
+
     const card = this.drawOne();
     this.hands[playerIndex].cards.push(card);
     const playable = this.isPlayable(card, playerIndex);
