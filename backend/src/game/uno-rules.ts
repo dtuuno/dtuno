@@ -92,10 +92,7 @@ export function computeNextPlayer(
 ): { nextPlayer: number; newDirection: 1 | -1 } {
   let dir = direction;
   let skips = 0;
-  if (topCard.value === CardValue.REVERSE) {
-    dir = (dir * -1) as 1 | -1;
-    if (playerCount === 2) skips = 1;
-  } else if (topCard.value === CardValue.SKIP) {
+  if (topCard.value === CardValue.SKIP) {
     skips = 1;
   }
   let next = currentPlayer + dir * (skips + 1);
