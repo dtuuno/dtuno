@@ -1,6 +1,5 @@
 export interface UserEntity {
-    id: string,
-    email: string,
-    password: string,
-    token: string
+    id: string;
+    email: string;
+    name?: string | null;
 }

@@ -21,9 +21,9 @@ export async function POST(request: Request) {
     }
 
     try {
-        const token = await authenticationService.registerUser(body.username, body.password);
+        const user = await authenticationService.registerUser(body.username, body.password);
 
-        return Response.json({ token }, { status: 201 });
+        return Response.json({ user }, { status: 201 });
     } catch (error) {
         if (!(error instanceof Error)) {
             return Response.json({ error: "Registration failed" }, { status: 500 });
