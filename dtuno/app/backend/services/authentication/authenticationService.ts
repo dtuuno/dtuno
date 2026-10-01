@@ -1,14 +1,21 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual} from "node:crypto";
 import { promisify } from "node:util";
+import { db } from "@/app/prisma/db";
 import type { UserEntity } from "../../model/userEntity";
 import type { AuthenticationServiceInterface } from "../interfaces/authenticationServiceInterface";
 
 const scrypt = promisify(scryptCallback);
 
-export class AuthenticationService implements AuthenticationServiceInterface {
-    private static readonly users = new Map<string, UserEntity>();
+function hashPassword(password: string, salt: string): Promise<Buffer> {
+    return scrypt(password, salt, 64) as Promise<Buffer>;
+}
 
-    async registerUser(username: string, password: string): Promise<string> {
+function toEntity(user: { id: number; email: string; name: string | null }): UserEntity {
+    return { id: String(user.id), email: user.email, name: user.name };
+}
+
+export class AuthenticationService implements AuthenticationServiceInterface {
+    async registerUser(username: string, password: string): Promise<UserEntity> {
         const normalizedUsername = username.trim().toLowerCase();
 
         if (!normalizedUsername) {
@@ -19,57 +26,56 @@ export class AuthenticationService implements AuthenticationServiceInterface {
             throw new Error("Password must be at least 6 characters long");
         }
 
-        if (AuthenticationService.users.has(normalizedUsername)) {
+        const existing = await db.orm.public.User
+            .where((u) => u.email.eq(normalizedUsername))
+            .first();
+
+        if (existing) {
             throw new Error("Username is already registered");
         }
 
         const salt = randomBytes(16).toString("hex");
-        const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
+        const derivedKey = await hashPassword(password, salt);
         const passwordHash = `${salt}:${derivedKey.toString("hex")}`;
-        const token = randomBytes(32).toString("hex");
 
-        const user: UserEntity = {
-            id: randomBytes(16).toString("hex"),
-            email: normalizedUsername,
-            password: passwordHash,
-            token,
-        };
+        const created = await db.orm.public.User
+            .select("id", "email", "name")
+            .create({ email: normalizedUsername, password: passwordHash });
 
-        // insert into real database when we have that
-        AuthenticationService.users.set(normalizedUsername, user);
-
-        return token;
+        return toEntity(created);
     }
 
-    async loginUser(username: string, password: string): Promise<string> {
+    async loginUser(username: string, password: string): Promise<UserEntity | null> {
+        return this.verifyCredentials(username, password);
+    }
+
+    async verifyCredentials(username: string, password: string): Promise<UserEntity | null> {
         const normalizedUsername = username.trim().toLowerCase();
 
-        // get the user from the actual database once we have that
-        const user = AuthenticationService.users.get(normalizedUsername);
+        const user = await db.orm.public.User
+            .where((u) => u.email.eq(normalizedUsername))
+            .first();
 
         if (!user) {
-            throw new Error("Invalid username or password");
+            return null;
         }
 
         const [salt, storedHashHex] = user.password.split(":");
 
         if (!salt || !storedHashHex) {
-            throw new Error("Invalid username or password");
+            return null;
         }
 
         const storedHash = Buffer.from(storedHashHex, "hex");
-        const derivedKey = (await scrypt(password, salt, storedHash.length)) as Buffer;
+        const derivedKey = await hashPassword(password, salt);
 
         if (
             derivedKey.length !== storedHash.length ||
             !timingSafeEqual(derivedKey, storedHash)
         ) {
-            throw new Error("Invalid username or password");
+            return null;
         }
 
-        const token = randomBytes(32).toString("hex");
-        user.token = token;
-
-        return token;
+        return toEntity(user);
     }
 }
