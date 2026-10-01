@@ -1,4 +1,4 @@
-import { db } from "@/app/prisma/db";
+import { db } from "@/src/prisma/db";
 
 export const dynamic = "force-dynamic";
 

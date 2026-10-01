@@ -1,4 +1,4 @@
-import { DependencyContainer } from "@/app/backend/dependencyContainer/dependencyContainer";
+import { DependencyContainer } from "@/src/backend/dependencyContainer/dependencyContainer";
 
 export const runtime = "nodejs";
 

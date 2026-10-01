@@ -1,6 +1,6 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual} from "node:crypto";
 import { promisify } from "node:util";
-import { db } from "@/app/prisma/db";
+import { db } from "@/src/prisma/db";
 import type { UserEntity } from "../../model/userEntity";
 import type { AuthenticationServiceInterface } from "../interfaces/authenticationServiceInterface";
 

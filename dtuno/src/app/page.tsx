@@ -1,4 +1,4 @@
-import { auth } from "@/app/backend/services/authentication/auth";
+import { auth } from "@/src/backend/services/authentication/auth";
 import LoginForm from "./loginForm";
 import Providers from "./providers";
 
