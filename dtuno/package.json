@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "db:sync": "prisma contract emit && prisma db update",
+    "db:migrate": "prisma contract emit && prisma migration plan && prisma db migrate"
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.11",
