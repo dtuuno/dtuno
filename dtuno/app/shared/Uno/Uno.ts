@@ -52,7 +52,7 @@ export function createGame(playerNames: string[]): UnoGame {
 
 	game.players = playerNames.map((name) => new Player(name));
 
-	game.deck.cards = createDeck();
+	game.deck = createDeck();
     shuffleDeck(game.deck);
 
     for (const player of game.players) {
@@ -61,8 +61,8 @@ export function createGame(playerNames: string[]): UnoGame {
         }
     }
 
-    const firstCard = game.deck.cards.pop()!;
-    game.discardPile.cards.push(firstCard);
+	const firstCard = game.deck.cards.pop()!;
+	game.discardPile.cards.push(firstCard);
 
     return game;
 }
