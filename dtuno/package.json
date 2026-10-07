@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "contract:emit": "prisma contract emit",
     "db:sync": "prisma contract emit && prisma db update",
     "db:migrate": "prisma contract emit && prisma migration plan && prisma db migrate"
@@ -30,6 +32,7 @@
     "eslint-config-next": "16.3.6",
     "prisma": "^8.0.0-rc.15",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.11"
   }
 }

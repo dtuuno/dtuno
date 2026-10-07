@@ -1,7 +1,7 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual} from "node:crypto";
+import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { db } from "@/src/prisma/db";
 import type { UserEntity } from "../../model/userEntity";
+import type { UserRepository } from "../interfaces/userRepositoryInterface";
 import type { AuthenticationServiceInterface } from "../interfaces/authenticationServiceInterface";
 
 const scrypt = promisify(scryptCallback);
@@ -15,6 +15,8 @@ function toEntity(user: { id: number; email: string; name: string | null }): Use
 }
 
 export class AuthenticationService implements AuthenticationServiceInterface {
+    constructor(private readonly userRepository: UserRepository) {}
+
     async registerUser(username: string, password: string): Promise<UserEntity> {
         const normalizedUsername = username.trim().toLowerCase();
 
@@ -26,9 +28,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
             throw new Error("Password must be at least 6 characters long");
         }
 
-        const existing = await db.orm.public.User
-            .where((u) => u.email.eq(normalizedUsername))
-            .first();
+        const existing = await this.userRepository.findByEmail(normalizedUsername);
 
         if (existing) {
             throw new Error("Username is already registered");
@@ -38,9 +38,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
         const derivedKey = await hashPassword(password, salt);
         const passwordHash = `${salt}:${derivedKey.toString("hex")}`;
 
-        const created = await db.orm.public.User
-            .select("id", "email", "name")
-            .create({ email: normalizedUsername, password: passwordHash });
+        const created = await this.userRepository.create(normalizedUsername, passwordHash);
 
         return toEntity(created);
     }
@@ -52,9 +50,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
     async verifyCredentials(username: string, password: string): Promise<UserEntity | null> {
         const normalizedUsername = username.trim().toLowerCase();
 
-        const user = await db.orm.public.User
-            .where((u) => u.email.eq(normalizedUsername))
-            .first();
+        const user = await this.userRepository.findByEmail(normalizedUsername);
 
         if (!user) {
             return null;
