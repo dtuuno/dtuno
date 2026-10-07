@@ -1,9 +1,29 @@
 // use prisma-8
 
 model User {
-  id        Int      @id @default(autoincrement())
-  username  String   @unique
-  password  String
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  id              Int                  @id @default(autoincrement())
+  username        String               @unique
+  password        String
+  createdAt       TimestamptzString    @default(now())
+  updatedAt       temporal.updatedAtString()
+  ownedLobbies    Lobby[]              @relation("LobbyOwner")
+  lobbyMembership LobbyMember?
+}
+
+model Lobby {
+  id        String             @id @default(uuid())
+  ownerId   Int
+  createdAt TimestamptzString  @default(now())
+  owner     User               @relation("LobbyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members   LobbyMember[]
+}
+
+model LobbyMember {
+  lobbyId  String
+  userId   Int                @unique
+  joinedAt TimestamptzString  @default(now())
+  lobby    Lobby              @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([lobbyId, userId])
 }

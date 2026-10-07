@@ -1,0 +1,326 @@
+[
+  {
+    "id": "table.lobby",
+    "label": "Create table \"lobby\"",
+    "summary": "Creates table \"lobby\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "lobby"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"lobby\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobby\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"lobby\"",
+        "sql": "CREATE TABLE \"public\".\"lobby\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"ownerId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"lobby\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobby\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.lobbyMember",
+    "label": "Create table \"lobbyMember\"",
+    "summary": "Creates table \"lobbyMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "lobbyMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"lobbyMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"lobbyMember\"",
+        "sql": "CREATE TABLE \"public\".\"lobbyMember\" (\n  \"joinedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"lobbyId\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"lobbyId\", \"userId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"lobbyMember\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.lobbyMember.lobbyMember_userId_key",
+    "label": "Add unique constraint on \"lobbyMember\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "lobbyMember_userId_key",
+        "table": "lobbyMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"lobbyMember_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_userId_key",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"lobbyMember_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"lobbyMember\" ADD CONSTRAINT \"lobbyMember_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"lobbyMember_userId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_userId_key",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.lobby.lobby_ownerId_idx_e2d0c1ef",
+    "label": "Create index \"lobby_ownerId_idx_e2d0c1ef\" on \"lobby\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "lobby_ownerId_idx_e2d0c1ef",
+        "table": "lobby"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"lobby_ownerId_idx_e2d0c1ef\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobby_ownerId_idx_e2d0c1ef\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"lobby_ownerId_idx_e2d0c1ef\"",
+        "sql": "CREATE INDEX \"lobby_ownerId_idx_e2d0c1ef\" ON \"public\".\"lobby\" (\"ownerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"lobby_ownerId_idx_e2d0c1ef\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobby_ownerId_idx_e2d0c1ef\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.lobbyMember.lobbyMember_lobbyId_idx_603b63ab",
+    "label": "Create index \"lobbyMember_lobbyId_idx_603b63ab\" on \"lobbyMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "lobbyMember_lobbyId_idx_603b63ab",
+        "table": "lobbyMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"lobbyMember_lobbyId_idx_603b63ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobbyMember_lobbyId_idx_603b63ab\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"lobbyMember_lobbyId_idx_603b63ab\"",
+        "sql": "CREATE INDEX \"lobbyMember_lobbyId_idx_603b63ab\" ON \"public\".\"lobbyMember\" (\"lobbyId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"lobbyMember_lobbyId_idx_603b63ab\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"lobbyMember_lobbyId_idx_603b63ab\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.lobby.lobby_ownerId_fkey",
+    "label": "Add foreign key \"lobby_ownerId_fkey\" on \"lobby\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "lobby_ownerId_fkey",
+        "table": "lobby"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"lobby_ownerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobby_ownerId_fkey",
+          "public",
+          "\"public\".\"lobby\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"lobby_ownerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"lobby\"\nADD CONSTRAINT \"lobby_ownerId_fkey\"\nFOREIGN KEY (\"ownerId\")\nREFERENCES \"public\".\"user\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"lobby_ownerId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobby_ownerId_fkey",
+          "public",
+          "\"public\".\"lobby\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.lobbyMember.lobbyMember_lobbyId_fkey",
+    "label": "Add foreign key \"lobbyMember_lobbyId_fkey\" on \"lobbyMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "lobbyMember_lobbyId_fkey",
+        "table": "lobbyMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"lobbyMember_lobbyId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_lobbyId_fkey",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"lobbyMember_lobbyId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"lobbyMember\"\nADD CONSTRAINT \"lobbyMember_lobbyId_fkey\"\nFOREIGN KEY (\"lobbyId\")\nREFERENCES \"public\".\"lobby\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"lobbyMember_lobbyId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_lobbyId_fkey",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.lobbyMember.lobbyMember_userId_fkey",
+    "label": "Add foreign key \"lobbyMember_userId_fkey\" on \"lobbyMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "lobbyMember_userId_fkey",
+        "table": "lobbyMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"lobbyMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_userId_fkey",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"lobbyMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"lobbyMember\"\nADD CONSTRAINT \"lobbyMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"user\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"lobbyMember_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "lobbyMember_userId_fkey",
+          "public",
+          "\"public\".\"lobbyMember\""
+        ]
+      }
+    ]
+  }
+]
