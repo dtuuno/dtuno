@@ -18,23 +18,21 @@ describe("credentials authentication", () => {
         expect(service.verifyCredentials).toHaveBeenCalledWith("alice", "wrongpass");
     });
 
-    it("returns a NextAuth user and falls back to email when the name is empty", async () => {
+    it("returns the authenticated username as the NextAuth identity", async () => {
         const service = new MockAuthenticationService();
         service.verifyCredentials.mockResolvedValue({
             id: "7",
-            email: "alice@example.com",
-            name: null,
+            username: "alice",
         });
 
         expect(
             await authorizeCredentials(
-                { username: "alice@example.com", password: "secret1" },
+                { username: "alice", password: "secret1" },
                 service,
             ),
         ).toEqual({
             id: "7",
-            email: "alice@example.com",
-            name: "alice@example.com",
+            username: "alice",
         });
     });
 });

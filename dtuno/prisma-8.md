@@ -16,9 +16,7 @@ Your data contract is the heart of your application. It lives at [`src/prisma/co
 ```prisma
 model User {
   id       Int     @id @default(autoincrement())
-  email    String  @unique
-  username String?
-  name     String?
+  username String  @unique
 }
 ```
 
@@ -28,11 +26,11 @@ Every model you define in your contract can be queried from your app. Your edito
 import { db } from './src/prisma/db';
 
 const user = await db.orm.public.User
-  .where({ email: 'alice@example.com' })
+  .where({ username: 'alice' })
   .first();
 
 // Your editor will show the type of user as
-// { id: number; email: string; username: string | null; name: string | null; createdAt: Date; posts: Post[] } | null
+// { id: number; username: string } | null
 ```
 
 Your contract has two companion files in the same directory:

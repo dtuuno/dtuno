@@ -3,7 +3,7 @@ import { db } from "@/src/prisma/db";
 export const dynamic = "force-dynamic";
 
 export default async function UsersPage() {
-  const users = await db.orm.public.User.select("id", "email", "name", "createdAt").all();
+  const users = await db.orm.public.User.select("id", "username", "createdAt").all();
 
   return (
     <main className="p-8">
@@ -11,7 +11,7 @@ export default async function UsersPage() {
       <ul>
         {users.map((u) => (
           <li key={u.id}>
-            {u.name ?? "Unnamed"} — {u.email} — {u.id}
+            {u.username} — {u.id}
           </li>
         ))}
       </ul>

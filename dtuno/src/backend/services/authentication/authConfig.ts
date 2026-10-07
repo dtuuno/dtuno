@@ -19,7 +19,7 @@ export async function authorizeCredentials(
         return null;
     }
 
-    return { id: user.id, email: user.email, name: user.name ?? user.email };
+    return { id: user.id, username: user.username };
 }
 
 export function createAuthConfig(
@@ -40,12 +40,16 @@ export function createAuthConfig(
             jwt({ token, user }) {
                 if (user) {
                     token.id = user.id;
+                    token.username = user.username;
                 }
                 return token;
             },
             session({ session, token }) {
-                if (token.id) {
-                    session.user.id = token.id as string;
+                if (typeof token.id === "string") {
+                    session.user.id = token.id;
+                }
+                if (typeof token.username === "string") {
+                    session.user.username = token.username;
                 }
                 return session;
             },

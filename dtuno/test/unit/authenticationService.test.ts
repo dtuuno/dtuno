@@ -7,9 +7,9 @@ describe("AuthenticationService", () => {
         const userRepository = new MockUserRepository();
         const service = new AuthenticationService(userRepository);
 
-        const user = await service.registerUser("  Alice@Example.com ", "secret1");
+        const user = await service.registerUser("  Alice ", "secret1");
 
-        expect(user).toEqual({ id: "1", email: "alice@example.com", name: null });
+        expect(user).toEqual({ id: "1", username: "alice" });
         expect(userRepository.create).toHaveBeenCalledTimes(1);
         const storedHash = vi.mocked(userRepository.create).mock.calls[0]?.[1];
         expect(storedHash).toMatch(/^[\da-f]{32}:[\da-f]{128}$/i);
@@ -23,7 +23,7 @@ describe("AuthenticationService", () => {
         await expect(service.registerUser("   ", "secret1")).rejects.toThrow(
             "Username is required",
         );
-        expect(userRepository.findByEmail).not.toHaveBeenCalled();
+        expect(userRepository.findByUsername).not.toHaveBeenCalled();
     });
 
     it("rejects passwords shorter than six characters", async () => {
@@ -33,12 +33,12 @@ describe("AuthenticationService", () => {
         await expect(service.registerUser("alice", "12345")).rejects.toThrow(
             "Password must be at least 6 characters long",
         );
-        expect(userRepository.findByEmail).not.toHaveBeenCalled();
+        expect(userRepository.findByUsername).not.toHaveBeenCalled();
     });
 
     it("rejects an already registered username", async () => {
         const userRepository = new MockUserRepository();
-        userRepository.addUser({ id: 1, email: "alice", name: null, password: "stored-hash" });
+        userRepository.addUser({ id: 1, username: "alice", password: "stored-hash" });
         const service = new AuthenticationService(userRepository);
 
         await expect(service.registerUser("Alice", "secret1")).rejects.toThrow(
@@ -50,34 +50,32 @@ describe("AuthenticationService", () => {
     it("authenticates a registered user with case-insensitive username matching", async () => {
         const userRepository = new MockUserRepository();
         const service = new AuthenticationService(userRepository);
-        await service.registerUser("alice@example.com", "secret1");
+        await service.registerUser("alice", "secret1");
 
-        await expect(service.loginUser(" ALICE@EXAMPLE.COM ", "secret1")).resolves.toEqual({
+        await expect(service.loginUser(" ALICE ", "secret1")).resolves.toEqual({
             id: "1",
-            email: "alice@example.com",
-            name: null,
+            username: "alice",
         });
     });
 
     it("returns null for an unknown user or incorrect password", async () => {
         const userRepository = new MockUserRepository();
         const service = new AuthenticationService(userRepository);
-        await service.registerUser("alice@example.com", "secret1");
+        await service.registerUser("alice", "secret1");
 
-        await expect(service.verifyCredentials("missing@example.com", "secret1")).resolves.toBeNull();
-        await expect(service.verifyCredentials("alice@example.com", "wrongpass")).resolves.toBeNull();
+        await expect(service.verifyCredentials("missing-user", "secret1")).resolves.toBeNull();
+        await expect(service.verifyCredentials("alice", "wrongpass")).resolves.toBeNull();
     });
 
     it("returns null for a stored password hash with an invalid format", async () => {
         const userRepository = new MockUserRepository();
         userRepository.addUser({
             id: 1,
-            email: "alice@example.com",
-            name: null,
+            username: "alice",
             password: "invalid-hash",
         });
         const service = new AuthenticationService(userRepository);
 
-        await expect(service.verifyCredentials("alice@example.com", "secret1")).resolves.toBeNull();
+        await expect(service.verifyCredentials("alice", "secret1")).resolves.toBeNull();
     });
 });

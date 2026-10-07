@@ -10,8 +10,8 @@ function hashPassword(password: string, salt: string): Promise<Buffer> {
     return scrypt(password, salt, 64) as Promise<Buffer>;
 }
 
-function toEntity(user: { id: number; email: string; name: string | null }): UserEntity {
-    return { id: String(user.id), email: user.email, name: user.name };
+function toEntity(user: { id: number; username: string }): UserEntity {
+    return { id: String(user.id), username: user.username };
 }
 
 export class AuthenticationService implements AuthenticationServiceInterface {
@@ -28,7 +28,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
             throw new Error("Password must be at least 6 characters long");
         }
 
-        const existing = await this.userRepository.findByEmail(normalizedUsername);
+        const existing = await this.userRepository.findByUsername(normalizedUsername);
 
         if (existing) {
             throw new Error("Username is already registered");
@@ -50,7 +50,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
     async verifyCredentials(username: string, password: string): Promise<UserEntity | null> {
         const normalizedUsername = username.trim().toLowerCase();
 
-        const user = await this.userRepository.findByEmail(normalizedUsername);
+        const user = await this.userRepository.findByUsername(normalizedUsername);
 
         if (!user) {
             return null;

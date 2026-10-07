@@ -42,17 +42,17 @@ describe("POST /api/auth/register", () => {
     });
 
     it("returns the created user with status 201", async () => {
-        const user = { id: "7", email: "alice@example.com", name: null };
+        const user = { id: "7", username: "alice" };
         mockAuthenticationService.registerUser.mockResolvedValue(user);
 
         const response = await POST(
-            request(JSON.stringify({ username: "alice@example.com", password: "secret1" })),
+            request(JSON.stringify({ username: "alice", password: "secret1" })),
         );
 
         expect(response.status).toBe(201);
         await expect(response.json()).resolves.toEqual({ user });
         expect(mockAuthenticationService.registerUser).toHaveBeenCalledWith(
-            "alice@example.com",
+            "alice",
             "secret1",
         );
     });

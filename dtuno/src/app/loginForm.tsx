@@ -4,7 +4,7 @@ import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
 
 type SessionData = {
-    user?: { id?: string; email?: string | null; name?: string | null };
+    user?: { id?: string; username?: string };
 } | null;
 
 export default function LoginForm({ session }: { session: SessionData }) {
@@ -64,7 +64,7 @@ export default function LoginForm({ session }: { session: SessionData }) {
             <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 <h1 className="text-2xl font-bold text-center">Signed in</h1>
                 <p className="text-center text-zinc-600 dark:text-zinc-400">
-                    {session.user.email}
+                    {session.user.username}
                 </p>
                 <dl className="space-y-2 rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-800/50">
                     <div>

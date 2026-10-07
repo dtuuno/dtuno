@@ -2,15 +2,15 @@ import { db } from "@/src/prisma/db";
 import type { UserRepository } from "../interfaces/userRepositoryInterface";
 
 export class PrismaUserRepository implements UserRepository {
-    findByEmail(email: string) {
+    findByUsername(username: string) {
         return db.orm.public.User
-            .where((user) => user.email.eq(email))
+            .where((user) => user.username.eq(username))
             .first();
     }
 
-    create(email: string, passwordHash: string) {
+    create(username: string, passwordHash: string) {
         return db.orm.public.User
-            .select("id", "email", "name")
-            .create({ email, password: passwordHash });
+            .select("id", "username")
+            .create({ username, password: passwordHash });
     }
 }
