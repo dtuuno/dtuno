@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 
 type UnoCard = {
@@ -57,10 +58,10 @@ export default function GamePage() {
   return (
     <main className="uno-game">
       <header className="game-topbar">
-        <a className="back-link" href="/" aria-label="Back to the home page">
+        <Link className="back-link" href="/" aria-label="Back to the home page">
           <span aria-hidden="true">←</span>
           <span className="back-link__label">Leave table</span>
-        </a>
+        </Link>
 
         <div className="topbar-actions">
           <button className="icon-button sound-button" type="button" aria-label="Sound settings">
