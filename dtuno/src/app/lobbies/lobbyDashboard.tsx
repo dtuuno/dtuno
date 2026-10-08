@@ -112,6 +112,8 @@ export default function LobbyDashboard({
     const [action, setAction] = useState<Action | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [syncStatus, setSyncStatus] = useState<"current" | "reconnecting">("current");
+    const currentLobbyId = lobby?.id;
 
     const loadAvailableLobbies = useCallback(async () => {
         const result = await requestJson<{ lobbies: LobbyEntity[] }>("/api/lobbies", {
@@ -140,6 +142,82 @@ export default function LobbyDashboard({
             active = false;
         };
     }, [userId]);
+
+    useEffect(() => {
+        if (loading || action || (view !== "room" && view !== "browse")) {
+            return;
+        }
+
+        let active = true;
+        let requestInProgress = false;
+
+        async function syncView() {
+            if (!active || document.visibilityState !== "visible" || requestInProgress) {
+                return;
+            }
+
+            requestInProgress = true;
+            try {
+                if (view === "browse") {
+                    const result = await requestJson<{ lobbies: LobbyEntity[] }>("/api/lobbies", {
+                        cache: "no-store",
+                    });
+                    if (active) {
+                        setLobbies(result.lobbies);
+                    }
+                } else if (currentLobbyId) {
+                    try {
+                        const result = await requestJson<{ lobby: LobbyEntity }>(
+                            `/api/lobbies/${encodeURIComponent(currentLobbyId)}`,
+                            { cache: "no-store" },
+                        );
+                        if (active) {
+                            setLobby(result.lobby);
+                        }
+                    } catch (requestError) {
+                        if (!(requestError instanceof LobbyRequestError) || requestError.status !== 404) {
+                            throw requestError;
+                        }
+
+                        const result = await requestJson<{ lobby: LobbyEntity | null }>(
+                            "/api/lobbies/me",
+                            { cache: "no-store" },
+                        );
+                        if (active) {
+                            setLobby(result.lobby);
+                            setView(result.lobby ? "room" : "home");
+                            if (!result.lobby) {
+                                setError("This lobby is no longer available.");
+                            }
+                        }
+                    }
+                }
+
+                if (active) {
+                    setSyncStatus("current");
+                }
+            } catch (syncError) {
+                if (active) {
+                    setSyncStatus("reconnecting");
+                    if (syncError instanceof LobbyRequestError && syncError.status === 401) {
+                        setError(formatError(syncError));
+                    }
+                }
+            } finally {
+                requestInProgress = false;
+            }
+        }
+
+        void syncView();
+        const interval = window.setInterval(() => void syncView(), 2000);
+        document.addEventListener("visibilitychange", syncView);
+
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+            document.removeEventListener("visibilitychange", syncView);
+        };
+    }, [action, currentLobbyId, loading, view]);
 
     async function runAction(nextAction: Action, task: () => Promise<void>) {
         setAction(nextAction);
@@ -178,17 +256,6 @@ export default function LobbyDashboard({
             );
             setLobby(result.lobby);
             setView("room");
-        });
-    }
-
-    function refreshRoom() {
-        if (!lobby) return;
-        void runAction("refresh", async () => {
-            const result = await requestJson<{ lobby: LobbyEntity }>(
-                `/api/lobbies/${encodeURIComponent(lobby.id)}`,
-                { cache: "no-store" },
-            );
-            setLobby(result.lobby);
         });
     }
 
@@ -231,7 +298,7 @@ export default function LobbyDashboard({
                         UNO
                     </span>
                     <span className="text-sm font-extrabold uppercase tracking-[0.24em] text-slate-200">
-                        Table lobby
+                        Lobbies
                     </span>
                 </Link>
                 <div className="flex items-center gap-3">
@@ -251,17 +318,14 @@ export default function LobbyDashboard({
             <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-10 sm:px-8 sm:py-14">
                 <div className="mb-9 max-w-2xl">
                     <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.32em] text-rose-300">
-                        Your next game starts here
+                        UNO
                     </p>
                     <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl">
-                        Find your
-                        <span className="block bg-gradient-to-r from-rose-300 via-red-400 to-orange-300 bg-clip-text text-transparent">
-                            table.
-                        </span>
+                        Lobbies
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-7 text-slate-400">
-                        Pull up a seat, bring your best moves, and let the cards decide.
-                        Every table holds up to four players.
+                        Create a lobby or join one that has space available. Each lobby supports
+                        up to four players.
                     </p>
                 </div>
 
@@ -290,7 +354,7 @@ export default function LobbyDashboard({
                     >
                         <div className="flex items-center gap-3 text-sm font-semibold text-slate-400">
                             <span className="size-4 animate-spin rounded-full border-2 border-white/20 border-t-rose-400" />
-                            Checking your table…
+                            Loading lobby…
                         </div>
                     </section>
                 ) : view === "room" && lobby ? (
@@ -300,11 +364,11 @@ export default function LobbyDashboard({
                                 <div className="mb-3 flex items-center gap-2">
                                     <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />
                                     <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-300">
-                                        Waiting for players
+                                        Waiting
                                     </span>
                                 </div>
                                 <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                    Your table
+                                    Lobby
                                 </h2>
                                 <p className="mt-2 text-sm text-slate-400">
                                     Lobby <span className="font-mono text-slate-300">{lobby.id}</span>
@@ -320,14 +384,14 @@ export default function LobbyDashboard({
                                         Players
                                     </p>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={refreshRoom}
-                                    disabled={isBusy}
-                                    className="rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-slate-200 transition hover:bg-white/5 disabled:opacity-50"
+                                <span
+                                    className="text-xs text-slate-400"
+                                    aria-live="polite"
                                 >
-                                    {action === "refresh" ? "Refreshing…" : "Refresh"}
-                                </button>
+                                    {syncStatus === "current"
+                                        ? "Live updates"
+                                        : "Reconnecting…"}
+                                </span>
                             </div>
                         </div>
 
@@ -335,10 +399,10 @@ export default function LobbyDashboard({
                             <div>
                                 <div className="mb-4 flex items-center justify-between">
                                     <h3 className="text-sm font-extrabold uppercase tracking-[0.16em] text-slate-300">
-                                        At the table
+                                        Players
                                     </h3>
                                     <span className="text-xs text-slate-500">
-                                        {lobby.memberCount} of {lobby.capacity} seats
+                                        {lobby.memberCount}/{lobby.capacity} players
                                     </span>
                                 </div>
                                 <PlayerSlots lobby={lobby} />
@@ -355,11 +419,10 @@ export default function LobbyDashboard({
                                         title="Starting a game is not available yet"
                                         className="mt-4 w-full cursor-not-allowed rounded-xl bg-gradient-to-r from-rose-700/50 to-red-700/50 px-4 py-3 text-sm font-black text-white/60"
                                     >
-                                        Start game · coming soon
+                                        Start game
                                     </button>
                                     <p className="mt-3 text-xs leading-5 text-slate-500">
-                                        Game start is not wired yet. Hang tight while everyone
-                                        grabs a seat.
+                                        Starting a game is not available yet.
                                     </p>
                                 </div>
                                 <div className="mt-6 grid gap-2">
@@ -390,13 +453,18 @@ export default function LobbyDashboard({
                         <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                             <div>
                                 <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.24em] text-rose-300">
-                                    Open tables
+                                    Available lobbies
                                 </p>
                                 <h2 className="text-2xl font-black sm:text-3xl">
-                                    Choose your lobby
+                                    Join a lobby
                                 </h2>
                                 <p className="mt-2 text-sm text-slate-400">
-                                    Join a table with an open seat. Full tables stay out of the list.
+                                    Choose a lobby with available space. Full lobbies are not listed.
+                                </p>
+                                <p className="mt-2 text-xs text-slate-500" aria-live="polite">
+                                    {syncStatus === "current"
+                                        ? "List updates automatically"
+                                        : "Reconnecting…"}
                                 </p>
                             </div>
                             <div className="flex gap-2">
@@ -408,7 +476,7 @@ export default function LobbyDashboard({
                                     disabled={isBusy}
                                     className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-slate-200 transition hover:bg-white/5 disabled:opacity-50"
                                 >
-                                    {action === "refresh" ? "Refreshing…" : "Refresh list"}
+                                    {action === "refresh" ? "Refreshing…" : "Refresh"}
                                 </button>
                                 <button
                                     type="button"
@@ -426,9 +494,9 @@ export default function LobbyDashboard({
                                     <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-white/5 text-2xl">
                                         ♠
                                     </span>
-                                    <h3 className="font-bold text-slate-200">No open tables right now</h3>
+                                    <h3 className="font-bold text-slate-200">No available lobbies</h3>
                                     <p className="mt-2 text-sm text-slate-500">
-                                        Start one and invite others to join from the lobby list.
+                                        Create a lobby to make it available for other players.
                                     </p>
                                     <button
                                         type="button"
@@ -457,10 +525,10 @@ export default function LobbyDashboard({
                                                     </span>
                                                     <div className="min-w-0">
                                                         <p className="truncate font-extrabold text-white">
-                                                            {availableLobby.owner.username}&apos;s table
+                                                            Lobby by {availableLobby.owner.username}
                                                         </p>
                                                         <p className="text-xs text-slate-500">
-                                                            Lobby host
+                                                            Lobby owner
                                                         </p>
                                                     </div>
                                                 </div>
@@ -507,11 +575,11 @@ export default function LobbyDashboard({
                                 +
                             </span>
                             <span className="relative mt-8 block text-xl font-black">
-                                {action === "create" ? "Setting the table…" : "Create a lobby"}
+                                {action === "create" ? "Creating…" : "Create a lobby"}
                             </span>
                             <span className="relative mt-2 block max-w-xs text-sm leading-6 text-rose-100/60">
-                                Start a fresh table. You&apos;ll be the host, with room for three
-                                more players.
+                                Create a lobby. You will be its owner, with space for three more
+                                players.
                             </span>
                         </button>
                         <button
@@ -527,18 +595,18 @@ export default function LobbyDashboard({
                                 ♠
                             </span>
                             <span className="relative mt-8 block text-xl font-black">
-                                {action === "refresh" ? "Finding tables…" : "Join a lobby"}
+                                {action === "refresh" ? "Loading…" : "Join a lobby"}
                             </span>
                             <span className="relative mt-2 block max-w-xs text-sm leading-6 text-indigo-100/55">
-                                Browse public tables with open seats and find a crew to play with.
+                                View the public lobby list and join a lobby with open space.
                             </span>
                         </button>
                     </section>
                 )}
 
                 <footer className="mt-10 flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs text-slate-600 sm:flex-row">
-                    <span>UNO · Gather your players</span>
-                    <span>Game start is coming soon</span>
+                    <span>UNO lobbies</span>
+                    <span>Maximum 4 players per lobby</span>
                 </footer>
             </div>
         </main>
