@@ -15,6 +15,11 @@ export class LobbyService implements LobbyServiceInterface {
         return this.lobbyRepository.listAvailable();
     }
 
+    getUserLobby(userId: number): Promise<LobbyEntity | null> {
+        this.validateUserId(userId);
+        return this.lobbyRepository.findForUser(userId);
+    }
+
     async getLobby(lobbyId: string): Promise<LobbyEntity> {
         const lobby = await this.lobbyRepository.findById(lobbyId);
         if (!lobby) {

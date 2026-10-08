@@ -14,10 +14,19 @@ function toUserEntity(user: { id: number; username: string }): UserEntity {
 function toLobbyEntity(lobby: {
     id: string;
     createdAt: string;
-    owner: { id: number; username: string };
-    members: { user: { id: number; username: string } }[];
+    owner: { id: number; username: string } | null;
+    members: { user: { id: number; username: string } | null }[];
 }): LobbyEntity {
-    const members = lobby.members.map((membership) => toUserEntity(membership.user));
+    if (!lobby.owner) {
+        throw new Error(`Lobby ${lobby.id} has no owner.`);
+    }
+
+    const members = lobby.members.map((membership) => {
+        if (!membership.user) {
+            throw new Error(`Lobby ${lobby.id} has a membership without a user.`);
+        }
+        return toUserEntity(membership.user);
+    });
     return {
         id: lobby.id,
         owner: toUserEntity(lobby.owner),
@@ -56,10 +65,9 @@ async function lockLobby(
         }
 
         // The conditional update both locks the row and avoids restoring a stale owner.
-        const lockedRows = await tx.orm.public.Lobby
+        const lockedLobby = await tx.orm.public.Lobby
             .where({ id: lobbyId, ownerId: lobby.ownerId })
             .update({ ownerId: lobby.ownerId });
-        const lockedLobby = lockedRows[0];
         if (lockedLobby) {
             return lockedLobby;
         }
@@ -116,6 +124,26 @@ export class PrismaLobbyRepository implements LobbyRepository {
     async findById(lobbyId: string): Promise<LobbyEntity | null> {
         const lobby = await loadLobby(db.orm, lobbyId);
         return lobby ? toLobbyEntity(lobby) : null;
+    }
+
+    async findForUser(userId: number): Promise<LobbyEntity | null> {
+        const membership = await db.orm.public.LobbyMember
+            .where({ userId })
+            .include("lobby", (lobby) =>
+                lobby
+                    .include("owner", (owner) => owner.select("id", "username"))
+                    .include("members", (members) =>
+                        members.include("user", (user) => user.select("id", "username")),
+                    ),
+            )
+            .first();
+        if (!membership) {
+            return null;
+        }
+        if (!membership.lobby) {
+            throw new Error(`Membership for user ${userId} has no lobby.`);
+        }
+        return toLobbyEntity(membership.lobby);
     }
 
     async join(lobbyId: string, userId: number): Promise<LobbyEntity> {
