@@ -3,6 +3,7 @@
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { io } from "socket.io-client";
 import type { LobbyEntity } from "@/src/backend/model/lobbyEntity";
 
 type View = "home" | "browse" | "room";
@@ -112,7 +113,7 @@ export default function LobbyDashboard({
     const [action, setAction] = useState<Action | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [syncStatus, setSyncStatus] = useState<"current" | "reconnecting">("current");
+    const [syncStatus, setSyncStatus] = useState<"connecting" | "current" | "reconnecting">("connecting");
     const currentLobbyId = lobby?.id;
 
     const loadAvailableLobbies = useCallback(async () => {
@@ -144,15 +145,21 @@ export default function LobbyDashboard({
     }, [userId]);
 
     useEffect(() => {
-        if (loading || action || (view !== "room" && view !== "browse")) {
+        if (loading || (view !== "room" && view !== "browse")) {
             return;
         }
 
         let active = true;
         let requestInProgress = false;
+        let syncQueued = false;
+        let retryTimeout: number | undefined;
 
         async function syncView() {
-            if (!active || document.visibilityState !== "visible" || requestInProgress) {
+            if (!active) {
+                return;
+            }
+            if (requestInProgress) {
+                syncQueued = true;
                 return;
             }
 
@@ -205,19 +212,59 @@ export default function LobbyDashboard({
                 }
             } finally {
                 requestInProgress = false;
+                if (syncQueued) {
+                    syncQueued = false;
+                    void syncView();
+                }
             }
         }
 
-        void syncView();
-        const interval = window.setInterval(() => void syncView(), 2000);
-        document.addEventListener("visibilitychange", syncView);
+        const socket = io({
+            autoConnect: false,
+            transports: ["websocket"],
+            auth: (callback) => {
+                void requestJson<{ token: string }>("/api/lobbies/socket-token", {
+                    method: "POST",
+                }).then(
+                    ({ token }) => callback({ token }),
+                    (tokenError: unknown) => {
+                        if (active && tokenError instanceof LobbyRequestError && tokenError.status === 401) {
+                            setError(formatError(tokenError));
+                        }
+                        callback({ token: "" });
+                    },
+                );
+            },
+        });
+        socket.on("connect", () => {
+            setSyncStatus("current");
+            void syncView();
+        });
+        socket.on("disconnect", () => {
+            if (active) {
+                setSyncStatus("reconnecting");
+            }
+        });
+        socket.on("connect_error", () => {
+            if (!active) {
+                return;
+            }
+            setSyncStatus("reconnecting");
+            if (!socket.active) {
+                retryTimeout = window.setTimeout(() => socket.connect(), 2000);
+            }
+        });
+        socket.on("lobbies:changed", () => void syncView());
+        socket.connect();
 
         return () => {
             active = false;
-            window.clearInterval(interval);
-            document.removeEventListener("visibilitychange", syncView);
+            if (retryTimeout !== undefined) {
+                window.clearTimeout(retryTimeout);
+            }
+            socket.disconnect();
         };
-    }, [action, currentLobbyId, loading, view]);
+    }, [currentLobbyId, loading, view]);
 
     async function runAction(nextAction: Action, task: () => Promise<void>) {
         setAction(nextAction);
@@ -390,7 +437,9 @@ export default function LobbyDashboard({
                                 >
                                     {syncStatus === "current"
                                         ? "Live updates"
-                                        : "Reconnecting…"}
+                                        : syncStatus === "connecting"
+                                          ? "Connecting…"
+                                          : "Reconnecting…"}
                                 </span>
                             </div>
                         </div>

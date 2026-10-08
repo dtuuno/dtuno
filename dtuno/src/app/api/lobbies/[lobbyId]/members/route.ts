@@ -3,6 +3,7 @@ import {
     invalidLobbyIdResponse,
     withAuthenticatedLobbyUser,
 } from "@/src/backend/services/lobbies/lobbyRouteHelpers";
+import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,7 @@ export async function POST(_request: Request, context: LobbyRouteContext) {
         }
 
         const lobby = await lobbyService.joinLobby(lobbyId, userId);
+        notifyLobbyChanges();
         return Response.json({ lobby });
     });
 }

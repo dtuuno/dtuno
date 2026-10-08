@@ -3,6 +3,7 @@ import {
     invalidLobbyIdResponse,
     withAuthenticatedLobbyUser,
 } from "@/src/backend/services/lobbies/lobbyRouteHelpers";
+import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,7 @@ export async function DELETE(_request: Request, context: LobbyRouteContext) {
         }
 
         await lobbyService.leaveLobby(lobbyId, userId);
+        notifyLobbyChanges();
         return new Response(null, { status: 204 });
     });
 }
