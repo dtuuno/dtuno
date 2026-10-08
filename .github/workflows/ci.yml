@@ -47,14 +47,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
+      - name: Build
+        run: npm run build
+
+      - name: Lint 
         run: npm run lint
 
-      - name: Typecheck
+      - name: Typecheck # Typecheck requires .next modules to be built for lint checking
         run: npm run typecheck
 
       - name: Run unit tests
         run: npm run test
 
-      - name: Build
-        run: npm run build
+
