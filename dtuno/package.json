@@ -17,6 +17,7 @@
     "db:migrate": "prisma contract emit && prisma migration plan && prisma db migrate"
   },
   "dependencies": {
+    "@prisma/cli-engine": "0.6.3",
     "@prisma/orm-postgres": "8.0.0-rc.16",
     "dotenv": "^18.0.3",
     "next": "^16.4.0",
@@ -25,14 +26,13 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "@prisma/cli-engine": "^0.4.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.0",
-    "prisma": "^6.19.3",
+    "prisma": "^8.0.0-rc.21",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
