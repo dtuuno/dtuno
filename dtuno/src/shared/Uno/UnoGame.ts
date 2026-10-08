@@ -9,5 +9,6 @@ export class UnoGame {
     direction: number = 1;
     cardsToBeDrawn: number = 0;
     hasPlayedPreviousCard: boolean = false;
+    hasCalledUno: boolean = false;
     playersToSkip: number = 0;
 }

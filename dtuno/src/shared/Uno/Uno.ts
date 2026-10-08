@@ -15,6 +15,14 @@ export function setNextPlayerIndex(unoGame: UnoGame): void {
 	}
 }
 
+export function isPlayersTurn(unoGame: UnoGame, player: Player): boolean {
+    return unoGame.players[unoGame.currentPlayerIndex] === player;
+}
+
+export function callUno(unoGame : UnoGame): void {
+    unoGame.hasCalledUno = true;
+}
+
 export function isCardLegal(
     card: Card,	
     topCard: Card, 
@@ -38,8 +46,9 @@ export function isCardLegal(
 
 export function drawCard(unoGame: UnoGame, player: Player): void {
 	if (unoGame.deck.cards.length === 0) {
+        const topCard = unoGame.discardPile.cards.pop()!;
 		unoGame.deck.cards = [...unoGame.discardPile.cards];
-		unoGame.discardPile.cards = [];
+		unoGame.discardPile.cards = [topCard];
 		shuffleDeck(unoGame.deck);
 	}
 
@@ -67,19 +76,12 @@ export function createGame(playerNames: string[]): UnoGame {
     return game;
 }
 
-export function playCard(unoGame: UnoGame, player: Player, card: Card): void {
-	if (unoGame.players[unoGame.currentPlayerIndex] !== player) {
-		return;
-	}
-
+export function playCard(unoGame: UnoGame, player: Player, card: Card): boolean {
 	const topCard = unoGame.discardPile.cards[unoGame.discardPile.cards.length - 1];
-	if (topCard === undefined) {
-		return;
-	}
 
 	const cardIndex = player.cardPile.cards.indexOf(card);
 	if (cardIndex === -1) {
-		return;
+		return false;
 	}
 
 	if (!isCardLegal(
@@ -88,7 +90,7 @@ export function playCard(unoGame: UnoGame, player: Player, card: Card): void {
 		unoGame.hasPlayedPreviousCard,
 		unoGame.cardsToBeDrawn,
 	)) {
-		return;
+		return false;
 	}
 
 	player.cardPile.cards.splice(cardIndex, 1);
@@ -111,10 +113,19 @@ export function playCard(unoGame: UnoGame, player: Player, card: Card): void {
 	}
 
 	unoGame.hasPlayedPreviousCard = true;
+
+    return true;
 }
 
 export function endTurn(unoGame: UnoGame): void {
+    const currentPlayer = unoGame.players[unoGame.currentPlayerIndex];
+    if (currentPlayer.cardPile.cards.length === 1 && !unoGame.hasCalledUno) {
+        drawCard(unoGame, currentPlayer);
+        drawCard(unoGame, currentPlayer);
+    }
+
 	unoGame.hasPlayedPreviousCard = false;
+    unoGame.hasCalledUno = false;
 	setNextPlayerIndex(unoGame);
 
 	for (let i = 0; i < unoGame.playersToSkip; i++) {
@@ -122,4 +133,14 @@ export function endTurn(unoGame: UnoGame): void {
 	}
 
 	unoGame.playersToSkip = 0;
+}
+
+export function canDrawCards(unoGame: UnoGame, player: Player): boolean {
+
+    for (const card of player.cardPile.cards) {
+        if (isCardLegal(card, unoGame.discardPile.cards[unoGame.discardPile.cards.length - 1], unoGame.hasPlayedPreviousCard, unoGame.cardsToBeDrawn)) {
+            return false;
+        }
+    }
+    return true;
 }
