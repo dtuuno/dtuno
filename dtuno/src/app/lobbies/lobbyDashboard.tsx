@@ -1,7 +1,6 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import type { LobbyEntity } from "@/src/backend/model/lobbyEntity";
@@ -321,6 +320,17 @@ export default function LobbyDashboard({
         });
     }
 
+    function goHome() {
+        if (!lobby) {
+            setView("home");
+            return;
+        }
+        if (!window.confirm(`Do you want to leave "${lobby.name}"?`)) {
+            return;
+        }
+        leaveLobby();
+    }
+
     function deleteLobby() {
         if (!lobby) return;
         void runAction("delete", async () => {
@@ -343,19 +353,24 @@ export default function LobbyDashboard({
             </div>
 
             <header className="relative z-10 flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-10">
-                <Link href="/" className="flex items-center gap-3" aria-label="UNO home">
+                <button
+                    type="button"
+                    onClick={goHome}
+                    aria-label="Back to home"
+                    className="flex items-center gap-3 transition hover:opacity-80"
+                >
                     <span className="grid size-10 rotate-[-8deg] place-items-center rounded-xl border border-white/30 bg-gradient-to-br from-red-500 via-rose-600 to-red-800 text-xs font-black tracking-tight shadow-lg shadow-red-950/50">
                         UNO
                     </span>
                     <span className="text-sm font-extrabold uppercase tracking-[0.24em] text-slate-200">
                         Lobbies
                     </span>
-                </Link>
+                </button>
                 <div className="flex items-center gap-3">
                     {view !== "home" && (
                         <button
                             type="button"
-                            onClick={() => setView("home")}
+                            onClick={goHome}
                             aria-label="Back to home"
                             className="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-white/25 hover:bg-white/5 hover:text-white"
                         >
@@ -562,11 +577,10 @@ export default function LobbyDashboard({
                                     </p>
                                     <button
                                         type="button"
-                                        onClick={createLobby}
-                                        disabled={isBusy}
-                                        className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 disabled:opacity-50"
+                                        onClick={() => setView("home")}
+                                        className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500"
                                     >
-                                        {action === "create" ? "Creating…" : "Create a lobby"}
+                                        Create a lobby
                                     </button>
                                 </div>
                             </div>
