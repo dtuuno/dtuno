@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'dc73e1860d776cb62f8767b1e65a9b2f0399e25acfd9da6a8d37b5be74445ad1'>;
+  StorageHashBase<'112806c58281c3340e310f8b20691f20eb4c0556b8db7349ec9779fa2e9b179f'>;
 export type ExecutionHash =
-  ExecutionHashBase<'1f314019973f4772deccb5ff4bff36d8f811d54b3f24a30aeb8d435af93af7cd'>;
+  ExecutionHashBase<'d6d29e1958c75493bba2bb1b71a506e0f9b4815c11b2cf889670d9324daebb18'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -235,14 +235,14 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
 export type FieldOutputTypes = {
   readonly public: {
     readonly Lobby: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly ownerId: CodecTypes['pg/int4@1']['output'];
-      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly LobbyMember: {
+      readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly lobbyId: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
-      readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -256,14 +256,14 @@ export type FieldOutputTypes = {
 export type FieldInputTypes = {
   readonly public: {
     readonly Lobby: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly ownerId: CodecTypes['pg/int4@1']['input'];
-      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly LobbyMember: {
+      readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly lobbyId: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
-      readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -276,17 +276,17 @@ export type FieldInputTypes = {
 };
 export type StorageColumnTypes = {
   readonly public: {
-    readonly lobby: {
+    readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
       readonly ownerId: CodecTypes['pg/int4@1']['output'];
     };
-    readonly lobbyMember: {
+    readonly LobbyMember: {
       readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly lobbyId: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
-    readonly user: {
+    readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly password: CodecTypes['pg/text@1']['output'];
@@ -297,17 +297,17 @@ export type StorageColumnTypes = {
 };
 export type StorageColumnInputTypes = {
   readonly public: {
-    readonly lobby: {
+    readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
       readonly ownerId: CodecTypes['pg/int4@1']['input'];
     };
-    readonly lobbyMember: {
+    readonly LobbyMember: {
       readonly joinedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly lobbyId: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
     };
-    readonly user: {
+    readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly password: CodecTypes['pg/text@1']['input'];
@@ -318,38 +318,39 @@ export type StorageColumnInputTypes = {
 };
 
 export namespace Models {
-  export type public_User = {
-    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
-    id: CodecTypes['pg/int4@1']['output'];
-    password: CodecTypes['pg/text@1']['output'];
-    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
-    lobbyMembership: public_LobbyMember | null;
-    ownedLobbies: public_Lobby[];
-    readonly [RelationKeys]?: 'lobbyMembership' | 'ownedLobbies';
-  };
   export type public_Lobby = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
     ownerId: CodecTypes['pg/int4@1']['output'];
-    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     members: public_LobbyMember[];
     owner: public_User;
     readonly [RelationKeys]?: 'members' | 'owner';
   };
   export type public_LobbyMember = {
+    joinedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     lobbyId: CodecTypes['pg/text@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
-    joinedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     lobby: public_Lobby;
     user: public_User;
     readonly [RelationKeys]?: 'lobby' | 'user';
+  };
+  export type public_User = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    password: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    username: CodecTypes['pg/text@1']['output'];
+    lobbyMembership: public_LobbyMember | null;
+    ownedLobbies: public_Lobby[];
+    readonly [RelationKeys]?: 'lobbyMembership' | 'ownedLobbies';
   };
 }
 
 export declare const models: {
   public: {
-    User: Models.public_User;
     Lobby: Models.public_Lobby;
     LobbyMember: Models.public_LobbyMember;
+    User: Models.public_User;
   };
 };
 
@@ -371,31 +372,34 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
-            readonly lobby: {
+            readonly Lobby: {
               columns: {
-                readonly id: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                };
-                readonly ownerId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                };
                 readonly createdAt: {
-                  readonly nativeType: 'timestamptz';
+                  readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'lobby_ownerId_idx_e2d0c1ef';
-                  readonly prefix: 'lobby_ownerId_idx';
+                  readonly name: 'Lobby_ownerId_idx_e2d0c1ef';
+                  readonly prefix: 'Lobby_ownerId_idx';
                   readonly columns: readonly ['ownerId'];
                   readonly unique: false;
                 },
@@ -404,42 +408,45 @@ type ContractBase = Omit<
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'lobby';
+                    readonly tableName: 'Lobby';
                     readonly columns: readonly ['ownerId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'user';
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
               ];
             };
-            readonly lobbyMember: {
+            readonly LobbyMember: {
               columns: {
-                readonly lobbyId: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                };
-                readonly userId: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                };
                 readonly joinedAt: {
-                  readonly nativeType: 'timestamptz';
+                  readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly lobbyId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['lobbyId', 'userId'] };
               uniques: readonly [{ readonly columns: readonly ['userId'] }];
               indexes: readonly [
                 {
-                  readonly name: 'lobbyMember_lobbyId_idx_603b63ab';
-                  readonly prefix: 'lobbyMember_lobbyId_idx';
+                  readonly name: 'LobbyMember_lobbyId_idx_603b63ab';
+                  readonly prefix: 'LobbyMember_lobbyId_idx';
                   readonly columns: readonly ['lobbyId'];
                   readonly unique: false;
                 },
@@ -448,30 +455,30 @@ type ContractBase = Omit<
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'lobbyMember';
+                    readonly tableName: 'LobbyMember';
                     readonly columns: readonly ['lobbyId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'lobby';
+                    readonly tableName: 'Lobby';
                     readonly columns: readonly ['id'];
                   };
                 },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'lobbyMember';
+                    readonly tableName: 'LobbyMember';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'user';
+                    readonly tableName: 'User';
                     readonly columns: readonly ['id'];
                   };
                 },
               ];
             };
-            readonly user: {
+            readonly User: {
               columns: {
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
@@ -525,12 +532,12 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly user: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-    readonly lobby: { readonly namespace: 'public' & NamespaceId; readonly model: 'Lobby' };
-    readonly lobbyMember: {
+    readonly Lobby: { readonly namespace: 'public' & NamespaceId; readonly model: 'Lobby' };
+    readonly LobbyMember: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LobbyMember';
     };
+    readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
@@ -538,6 +545,13 @@ type ContractBase = Omit<
         readonly models: {
           readonly Lobby: {
             readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -545,13 +559,6 @@ type ContractBase = Omit<
               readonly ownerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                };
               };
             };
             readonly relations: {
@@ -577,17 +584,24 @@ type ContractBase = Omit<
               };
             };
             readonly storage: {
-              readonly table: 'lobby';
+              readonly table: 'Lobby';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly ownerId: { readonly column: 'ownerId' };
-                readonly createdAt: { readonly column: 'createdAt' };
               };
             };
           };
           readonly LobbyMember: {
             readonly fields: {
+              readonly joinedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly lobbyId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -595,13 +609,6 @@ type ContractBase = Omit<
               readonly userId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly joinedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-string@1';
-                };
               };
             };
             readonly relations: {
@@ -628,12 +635,12 @@ type ContractBase = Omit<
               };
             };
             readonly storage: {
-              readonly table: 'lobbyMember';
+              readonly table: 'LobbyMember';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly joinedAt: { readonly column: 'joinedAt' };
                 readonly lobbyId: { readonly column: 'lobbyId' };
                 readonly userId: { readonly column: 'userId' };
-                readonly joinedAt: { readonly column: 'joinedAt' };
               };
             };
           };
@@ -740,22 +747,20 @@ type ContractBase = Omit<
     readonly mutations: {
       readonly defaults: readonly [
         {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Lobby';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'User';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
-            readonly table: 'lobby';
-            readonly column: 'id';
-          };
-          readonly onCreate: { readonly kind: 'generator'; readonly id: 'uuidv4' };
-        },
-        {
-          readonly ref: {
-            readonly namespace: 'public';
-            readonly table: 'user';
-            readonly column: 'updatedAt';
           };
         },
       ];

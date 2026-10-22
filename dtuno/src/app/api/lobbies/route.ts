@@ -4,11 +4,12 @@ import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime
 
 export const runtime = "nodejs";
 
-const { lobbyService } = DependencyContainer.getInstance();
+const { lobbyService, unoGameService } = DependencyContainer.getInstance();
 
 export async function GET() {
     return withAuthenticatedLobbyUser(async () => {
-        const lobbies = await lobbyService.listAvailableLobbies();
+        const availableLobbies = await lobbyService.listAvailableLobbies();
+        const lobbies = availableLobbies.filter((lobby) => !unoGameService.hasGame(lobby.id));
         return Response.json({ lobbies });
     });
 }

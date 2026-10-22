@@ -2,12 +2,13 @@
 
 import { signOut } from "next-auth/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import type { LobbyEntity } from "@/src/backend/model/lobbyEntity";
 
 type View = "home" | "browse" | "room";
-type Action = "create" | "join" | "leave" | "delete" | "refresh";
+type Action = "create" | "join" | "leave" | "delete" | "refresh" | "start";
 type ApiError = {
     error?: {
         code?: string;
@@ -114,6 +115,7 @@ export default function LobbyDashboard({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [syncStatus, setSyncStatus] = useState<"connecting" | "current" | "reconnecting">("connecting");
+    const router = useRouter();
     const currentLobbyId = lobby?.id;
 
     const loadAvailableLobbies = useCallback(async () => {
@@ -180,6 +182,15 @@ export default function LobbyDashboard({
                         );
                         if (active) {
                             setLobby(result.lobby);
+                        }
+
+                        const gameResult = await requestJson<{ game: unknown | null }>(
+                            `/api/lobbies/${encodeURIComponent(currentLobbyId)}/game`,
+                            { cache: "no-store" },
+                        );
+                        if (active && gameResult.game) {
+                            router.replace(`/game/${encodeURIComponent(currentLobbyId)}`);
+                            return;
                         }
                     } catch (requestError) {
                         if (!(requestError instanceof LobbyRequestError) || requestError.status !== 404) {
@@ -264,7 +275,7 @@ export default function LobbyDashboard({
             }
             socket.disconnect();
         };
-    }, [currentLobbyId, loading, view]);
+    }, [currentLobbyId, loading, router, view]);
 
     async function runAction(nextAction: Action, task: () => Promise<void>) {
         setAction(nextAction);
@@ -292,6 +303,17 @@ export default function LobbyDashboard({
             });
             setLobby(result.lobby);
             setView("room");
+        });
+    }
+
+    function startGame() {
+        if (!lobby) return;
+        void runAction("start", async () => {
+            await requestJson<{ game: unknown }>(
+                `/api/lobbies/${encodeURIComponent(lobby.id)}/game`,
+                { method: "POST", body: JSON.stringify({ action: "start" }) },
+            );
+            router.push(`/game/${encodeURIComponent(lobby.id)}`);
         });
     }
 
@@ -464,14 +486,17 @@ export default function LobbyDashboard({
                                     </p>
                                     <button
                                         type="button"
-                                        disabled
-                                        title="Starting a game is not available yet"
-                                        className="mt-4 w-full cursor-not-allowed rounded-xl bg-gradient-to-r from-rose-700/50 to-red-700/50 px-4 py-3 text-sm font-black text-white/60"
+                                        onClick={startGame}
+                                        disabled={isBusy || lobby.memberCount < 2 || lobby.owner.id !== userId}
+                                        title={lobby.memberCount < 2 ? "At least two players are required" : undefined}
+                                        className="mt-4 w-full rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-4 py-3 text-sm font-black text-white transition hover:from-rose-500 hover:to-red-500 disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-white/50"
                                     >
-                                        Start game
+                                        {action === "start" ? "Starting…" : lobby.owner.id === userId ? "Start game" : "Waiting for host"}
                                     </button>
                                     <p className="mt-3 text-xs leading-5 text-slate-500">
-                                        Starting a game is not available yet.
+                                        {lobby.memberCount < 2
+                                            ? "Invite at least one more player. Games support 2–4 players."
+                                            : "The lobby host can start a game with the players currently here."}
                                     </p>
                                 </div>
                                 <div className="mt-6 grid gap-2">
