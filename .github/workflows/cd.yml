@@ -10,6 +10,7 @@ on:
         description: "Git tag or commit SHA to deploy (e.g. v1.2.3)"
         required: true
         type: string
+  pull_request: # TEMPORARY!
 
 # Never allow two deploys to overlap.
 concurrency:
