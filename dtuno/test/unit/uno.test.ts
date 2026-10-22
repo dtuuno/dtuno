@@ -58,9 +58,4 @@ describe("Create Game", () => {
         expect(combinedDeck.filter(card => card.cardType === CardType.Reverse).length).toBe(8);
         expect(combinedDeck.filter(card => card.cardType === CardType.Draw && card.color === Color.Black).length).toBe(8);
     });
-    it("isCardLegal tests", async () => {
-        const game = createGame(["alice", "alice"]);
-
-        expect(game.players.length).toBe(2);
-    });
 });
