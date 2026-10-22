@@ -6,6 +6,7 @@ import {
 	canDrawCards,
 	createGame,
 	drawCard as drawGameCard,
+	drawUntilPlayable,
 	endTurn as endGameTurn,
 	isCardLegal,
 	playCard as applyCardPlay,
@@ -169,8 +170,7 @@ export class UnoGameService {
 			active.game.cardsToBeDrawn = 0;
 			endGameTurn(active.game);
 		} else {
-			drawGameCard(active.game, player);
-			endGameTurn(active.game);
+			drawUntilPlayable(active.game, player);
 		}
 		return this.toGameView(lobbyId, active, String(userId));
 	}

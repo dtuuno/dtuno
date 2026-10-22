@@ -56,6 +56,19 @@ export function drawCard(unoGame: UnoGame, player: Player): void {
 	player.cardPile.cards.push(card);
 }
 
+export function drawUntilPlayable(unoGame: UnoGame, player: Player): void {
+	const topCard = unoGame.discardPile.cards[unoGame.discardPile.cards.length - 1];
+
+	do {
+		drawCard(unoGame, player);
+	} while (!isCardLegal(
+		player.cardPile.cards[player.cardPile.cards.length - 1],
+		topCard,
+		false,
+		0,
+	));
+}
+
 export function createGame(playerNames: string[]): UnoGame {
 	const game = new UnoGame();
 

@@ -5,6 +5,7 @@ import {
     callUno,
     createGame,
     drawCard,
+    drawUntilPlayable,
     endTurn,
     isCardLegal,
     isPlayersTurn,
@@ -144,6 +145,19 @@ describe("Uno rules", () => {
         expect(game.players[0].cardPile.cards).toEqual([drawn, recycled]);
         expect(game.discardPile.cards).toEqual([topCard]);
         vi.restoreAllMocks();
+    });
+
+    it("keeps drawing until the drawn card is playable", () => {
+        const topCard = new Card(Color.Red, CardType.Number, 5);
+        const unplayable = new Card(Color.Blue, CardType.Number, 7);
+        const playable = new Card(Color.Red, CardType.Number, 2);
+        const game = gameWithCards([topCard], []);
+        game.deck.cards = [playable, unplayable];
+
+        drawUntilPlayable(game, game.players[0]);
+
+        expect(game.players[0].cardPile.cards).toEqual([unplayable, playable]);
+        expect(game.currentPlayerIndex).toBe(0);
     });
 
     it("plays cards and applies draw, reverse, skip, and two-player reverse rules", () => {
