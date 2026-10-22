@@ -1,8 +1,10 @@
 name: CD
 
-# MANUAL ONLY — this workflow never runs automatically.
+# Deploys a git tag or commit SHA to production.
 # Trigger it from GitHub: Actions -> CD -> "Run workflow", entering the
 # git tag (e.g. v1.2.3) or commit SHA you want to deploy.
+# (A pull_request trigger is temporarily enabled to test the pipeline —
+# PR runs get the image tag "pr-<PR number>" instead.)
 on:
   workflow_dispatch:
     inputs:
@@ -24,11 +26,23 @@ jobs:
     permissions:
       contents: read
       packages: write # required to push to ghcr.io
+    outputs:
+      image_tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: Checkout (at the requested tag)
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag }}
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ -z "${{ inputs.tag }}" ]; then
+            # PR runs have no workflow_dispatch input — use a stable PR tag
+            echo "tag=pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Lowercase image name (ghcr.io requires lowercase)
         run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
@@ -47,7 +61,7 @@ jobs:
           file: Dockerfile
           push: true
           tags: |
-            ${{ env.IMAGE_REPO }}:${{ inputs.tag }}
+            ${{ env.IMAGE_REPO }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE_REPO }}:${{ github.sha }}
 
   deploy:
@@ -65,7 +79,7 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=accept-new \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            "bash /opt/dtuno/deploy.sh ${{ inputs.tag }}"
+            "bash /opt/dtuno/deploy.sh ${{ needs.build.outputs.image_tag }}"
 
       - name: Verify deployment
         run: |
