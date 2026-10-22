@@ -12,7 +12,7 @@
       "model": "LobbyMember",
       "namespace": "public"
     },
-    "User": {
+    "user": {
       "model": "User",
       "namespace": "public"
     }
@@ -258,7 +258,7 @@
                 }
               },
               "namespaceId": "public",
-              "table": "User"
+              "table": "user"
             }
           }
         }
@@ -307,7 +307,7 @@
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "User"
+                    "tableName": "user"
                   }
                 }
               ],
@@ -382,7 +382,7 @@
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "User"
+                    "tableName": "user"
                   }
                 }
               ],
@@ -410,7 +410,7 @@
                 }
               ]
             },
-            "User": {
+            "user": {
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
@@ -467,10 +467,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "112806c58281c3340e310f8b20691f20eb4c0556b8db7349ec9779fa2e9b179f"
+    "storageHash": "fdbe3012040f2f3b4024d6bad6c5a5b6eb378e218e907339123bdfb489621de8"
   },
   "execution": {
-    "executionHash": "d6d29e1958c75493bba2bb1b71a506e0f9b4815c11b2cf889670d9324daebb18",
+    "executionHash": "26ec0628dcdbe5f4331e12b53e60559e7969abefbefbc6a9d930d94deed5b703",
     "mutations": {
       "defaults": [
         {
@@ -494,7 +494,7 @@
             "kind": "generator"
           },
           "ref": {
-            "entry": "User",
+            "entry": "user",
             "field": "updatedAt",
             "namespace": "public"
           }
