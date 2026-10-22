@@ -1,7 +1,6 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { io } from "socket.io-client";
@@ -116,6 +115,7 @@ export default function LobbyDashboard({
     const [error, setError] = useState<string | null>(null);
     const [syncStatus, setSyncStatus] = useState<"connecting" | "current" | "reconnecting">("connecting");
     const router = useRouter();
+    const [newLobbyName, setNewLobbyName] = useState("");
     const currentLobbyId = lobby?.id;
 
     const loadAvailableLobbies = useCallback(async () => {
@@ -300,7 +300,9 @@ export default function LobbyDashboard({
         void runAction("create", async () => {
             const result = await requestJson<{ lobby: LobbyEntity }>("/api/lobbies", {
                 method: "POST",
+                body: JSON.stringify({ name: newLobbyName }),
             });
+            setNewLobbyName("");
             setLobby(result.lobby);
             setView("room");
         });
@@ -340,6 +342,17 @@ export default function LobbyDashboard({
         });
     }
 
+    function goHome() {
+        if (!lobby) {
+            setView("home");
+            return;
+        }
+        if (!window.confirm(`Do you want to leave "${lobby.name}"?`)) {
+            return;
+        }
+        leaveLobby();
+    }
+
     function deleteLobby() {
         if (!lobby) return;
         void runAction("delete", async () => {
@@ -362,15 +375,30 @@ export default function LobbyDashboard({
             </div>
 
             <header className="relative z-10 flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-10">
-                <Link href="/" className="flex items-center gap-3" aria-label="UNO home">
+                <button
+                    type="button"
+                    onClick={goHome}
+                    aria-label="Back to home"
+                    className="flex items-center gap-3 transition hover:opacity-80"
+                >
                     <span className="grid size-10 rotate-[-8deg] place-items-center rounded-xl border border-white/30 bg-gradient-to-br from-red-500 via-rose-600 to-red-800 text-xs font-black tracking-tight shadow-lg shadow-red-950/50">
                         UNO
                     </span>
                     <span className="text-sm font-extrabold uppercase tracking-[0.24em] text-slate-200">
                         Lobbies
                     </span>
-                </Link>
+                </button>
                 <div className="flex items-center gap-3">
+                    {view !== "home" && (
+                        <button
+                            type="button"
+                            onClick={goHome}
+                            aria-label="Back to home"
+                            className="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-white/25 hover:bg-white/5 hover:text-white"
+                        >
+                            ← Home
+                        </button>
+                    )}
                     <span className="hidden text-sm text-slate-400 sm:inline">
                         Playing as <strong className="text-slate-100">{username}</strong>
                     </span>
@@ -393,8 +421,8 @@ export default function LobbyDashboard({
                         Lobbies
                     </h1>
                     <p className="mt-4 max-w-lg text-base leading-7 text-slate-400">
-                        Create a lobby or join one that has space available. Each lobby supports
-                        up to four players.
+                        Create a lobby with a name of your own, or join one that has space
+                        available. Each lobby supports up to four players.
                     </p>
                 </div>
 
@@ -436,11 +464,11 @@ export default function LobbyDashboard({
                                         Waiting
                                     </span>
                                 </div>
-                                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                    Lobby
+                                <h2 className="truncate text-2xl font-black tracking-tight sm:text-3xl">
+                                    {lobby.name}
                                 </h2>
                                 <p className="mt-2 text-sm text-slate-400">
-                                    Lobby <span className="font-mono text-slate-300">{lobby.id}</span>
+                                    Hosted by {lobby.owner.username}
                                 </p>
                             </div>
                             <div className="flex items-end gap-3">
@@ -574,11 +602,10 @@ export default function LobbyDashboard({
                                     </p>
                                     <button
                                         type="button"
-                                        onClick={createLobby}
-                                        disabled={isBusy}
-                                        className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 disabled:opacity-50"
+                                        onClick={() => setView("home")}
+                                        className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500"
                                     >
-                                        {action === "create" ? "Creating…" : "Create a lobby"}
+                                        Create a lobby
                                     </button>
                                 </div>
                             </div>
@@ -599,10 +626,10 @@ export default function LobbyDashboard({
                                                     </span>
                                                     <div className="min-w-0">
                                                         <p className="truncate font-extrabold text-white">
-                                                            Lobby by {availableLobby.owner.username}
+                                                            {availableLobby.name}
                                                         </p>
                                                         <p className="text-xs text-slate-500">
-                                                            Lobby owner
+                                                            Hosted by {availableLobby.owner.username}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -635,47 +662,95 @@ export default function LobbyDashboard({
                         )}
                     </section>
                 ) : (
-                    <section className="grid gap-4 sm:grid-cols-2">
-                        <button
-                            type="button"
-                            onClick={createLobby}
-                            disabled={isBusy}
-                            className="group relative min-h-56 overflow-hidden rounded-3xl border border-rose-300/20 bg-gradient-to-br from-red-900/70 via-rose-950/60 to-slate-950 p-7 text-left shadow-xl shadow-red-950/20 transition hover:-translate-y-1 hover:border-rose-300/40 disabled:opacity-50"
-                        >
-                            <span className="absolute -right-7 -top-8 rotate-12 text-[11rem] font-black leading-none text-white/[0.04] transition group-hover:text-white/[0.08]">
-                                +
-                            </span>
-                            <span className="relative grid size-12 place-items-center rounded-2xl bg-rose-400/15 text-3xl font-light text-rose-200 ring-1 ring-rose-200/20">
-                                +
-                            </span>
-                            <span className="relative mt-8 block text-xl font-black">
-                                {action === "create" ? "Creating…" : "Create a lobby"}
-                            </span>
-                            <span className="relative mt-2 block max-w-xs text-sm leading-6 text-rose-100/60">
-                                Create a lobby. You will be its owner, with space for three more
-                                players.
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={openLobbyBrowser}
-                            disabled={isBusy}
-                            className="group relative min-h-56 overflow-hidden rounded-3xl border border-indigo-300/15 bg-gradient-to-br from-indigo-950/80 via-slate-900/80 to-slate-950 p-7 text-left shadow-xl shadow-indigo-950/20 transition hover:-translate-y-1 hover:border-indigo-300/35 disabled:opacity-50"
-                        >
-                            <span className="absolute -right-5 -top-9 rotate-[-10deg] text-[11rem] font-black leading-none text-indigo-100/[0.04] transition group-hover:text-indigo-100/[0.08]">
-                                ♠
-                            </span>
-                            <span className="relative grid size-12 place-items-center rounded-2xl bg-indigo-300/10 text-2xl text-indigo-200 ring-1 ring-indigo-200/15">
-                                ♠
-                            </span>
-                            <span className="relative mt-8 block text-xl font-black">
-                                {action === "refresh" ? "Loading…" : "Join a lobby"}
-                            </span>
-                            <span className="relative mt-2 block max-w-xs text-sm leading-6 text-indigo-100/55">
-                                View the public lobby list and join a lobby with open space.
-                            </span>
-                        </button>
-                    </section>
+                    <div className="grid gap-4">
+                        {lobby && (
+                            <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/30 p-5 sm:flex-row sm:items-center">
+                                <div className="min-w-0">
+                                    <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-300">
+                                        Your lobby
+                                    </p>
+                                    <p className="mt-1 truncate text-lg font-black text-white">
+                                        {lobby.name}
+                                    </p>
+                                    <p className="text-xs text-slate-400">
+                                        {lobby.memberCount}/{lobby.capacity} players · hosted by{" "}
+                                        {lobby.owner.username}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setView("room")}
+                                    className="shrink-0 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-black text-emerald-950 transition hover:bg-emerald-400"
+                                >
+                                    Return to lobby
+                                </button>
+                            </section>
+                        )}
+                        <section className="grid gap-4 sm:grid-cols-2">
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    createLobby();
+                                }}
+                                className="group relative flex min-h-56 flex-col overflow-hidden rounded-3xl border border-rose-300/20 bg-gradient-to-br from-red-900/70 via-rose-950/60 to-slate-950 p-7 text-left shadow-xl shadow-red-950/20 transition hover:-translate-y-1 hover:border-rose-300/40"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute -right-7 -top-8 rotate-12 text-[11rem] font-black leading-none text-white/[0.04] transition group-hover:text-white/[0.08]"
+                                >
+                                    +
+                                </span>
+                                <span className="relative grid size-12 place-items-center rounded-2xl bg-rose-400/15 text-3xl font-light text-rose-200 ring-1 ring-rose-200/20">
+                                    +
+                                </span>
+                                <span className="relative mt-8 block text-xl font-black">
+                                    Create a lobby
+                                </span>
+                                <span className="relative mt-2 block max-w-xs text-sm leading-6 text-rose-100/60">
+                                    Give it a name. You will be its owner, with space for three
+                                    more players.
+                                </span>
+                                <input
+                                    type="text"
+                                    value={newLobbyName}
+                                    onChange={(event) => setNewLobbyName(event.target.value)}
+                                    maxLength={40}
+                                    placeholder="Lobby name, e.g. Friday night UNO"
+                                    aria-label="Lobby name"
+                                    className="relative mt-5 w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm font-semibold text-white outline-none transition placeholder:font-normal placeholder:text-rose-100/30 focus:border-rose-300/40"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={isBusy}
+                                    className="relative mt-3 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-rose-500 disabled:opacity-50"
+                                >
+                                    {action === "create" ? "Creating…" : "Create lobby"}
+                                </button>
+                            </form>
+                            <button
+                                type="button"
+                                onClick={openLobbyBrowser}
+                                disabled={isBusy}
+                                className="group relative min-h-56 overflow-hidden rounded-3xl border border-indigo-300/15 bg-gradient-to-br from-indigo-950/80 via-slate-900/80 to-slate-950 p-7 text-left shadow-xl shadow-indigo-950/20 transition hover:-translate-y-1 hover:border-indigo-300/35 disabled:opacity-50"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute -right-5 -top-9 rotate-[-10deg] text-[11rem] font-black leading-none text-indigo-100/[0.04] transition group-hover:text-indigo-100/[0.08]"
+                                >
+                                    ♠
+                                </span>
+                                <span className="relative grid size-12 place-items-center rounded-2xl bg-indigo-300/10 text-2xl text-indigo-200 ring-1 ring-indigo-200/15">
+                                    ♠
+                                </span>
+                                <span className="relative mt-8 block text-xl font-black">
+                                    {action === "refresh" ? "Loading…" : "Join a lobby"}
+                                </span>
+                                <span className="relative mt-2 block max-w-xs text-sm leading-6 text-indigo-100/55">
+                                    View the public lobby list and join a lobby with open space.
+                                </span>
+                            </button>
+                        </section>
+                    </div>
                 )}
 
                 <footer className="mt-10 flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs text-slate-600 sm:flex-row">

@@ -14,9 +14,13 @@ export async function GET() {
     });
 }
 
-export async function POST() {
+export async function POST(request: Request) {
     return withAuthenticatedLobbyUser(async (userId) => {
-        const lobby = await lobbyService.createLobby(userId);
+        const body: unknown = await request.json().catch(() => null);
+        const name = typeof body === "object" && body !== null && "name" in body
+            ? String((body as { name: unknown }).name)
+            : undefined;
+        const lobby = await lobbyService.createLobby(userId, name);
         notifyLobbyChanges();
         return Response.json({ lobby }, { status: 201 });
     });

@@ -37,6 +37,13 @@
                   "kind": "scalar"
                 }
               },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "ownerId": {
                 "nullable": false,
                 "type": {
@@ -85,6 +92,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "name": {
+                  "column": "name"
                 },
                 "ownerId": {
                   "column": "ownerId"
@@ -286,6 +296,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "Unnamed lobby"
+                  },
+                  "nullable": false
+                },
                 "ownerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -467,7 +486,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fdbe3012040f2f3b4024d6bad6c5a5b6eb378e218e907339123bdfb489621de8"
+    "storageHash": "236f1511ee05deac0d52f5fb302bc66d60616c2084cdae2db96a1d5864d17b8b"
   },
   "execution": {
     "executionHash": "26ec0628dcdbe5f4331e12b53e60559e7969abefbefbc6a9d930d94deed5b703",

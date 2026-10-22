@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'fdbe3012040f2f3b4024d6bad6c5a5b6eb378e218e907339123bdfb489621de8'>;
+  StorageHashBase<'236f1511ee05deac0d52f5fb302bc66d60616c2084cdae2db96a1d5864d17b8b'>;
 export type ExecutionHash =
   ExecutionHashBase<'26ec0628dcdbe5f4331e12b53e60559e7969abefbefbc6a9d930d94deed5b703'>;
 export type ProfileHash =
@@ -237,6 +237,7 @@ export type FieldOutputTypes = {
     readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
       readonly ownerId: CodecTypes['pg/int4@1']['output'];
     };
     readonly LobbyMember: {
@@ -258,6 +259,7 @@ export type FieldInputTypes = {
     readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
       readonly ownerId: CodecTypes['pg/int4@1']['input'];
     };
     readonly LobbyMember: {
@@ -279,6 +281,7 @@ export type StorageColumnTypes = {
     readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
       readonly ownerId: CodecTypes['pg/int4@1']['output'];
     };
     readonly LobbyMember: {
@@ -300,6 +303,7 @@ export type StorageColumnInputTypes = {
     readonly Lobby: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
       readonly ownerId: CodecTypes['pg/int4@1']['input'];
     };
     readonly LobbyMember: {
@@ -321,6 +325,7 @@ export namespace Models {
   export type public_Lobby = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
+    name: CodecTypes['pg/text@1']['output'];
     ownerId: CodecTypes['pg/int4@1']['output'];
     members: public_LobbyMember[];
     owner: public_User;
@@ -385,6 +390,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Unnamed lobby'>;
+                  };
                   readonly many: false;
                 };
                 readonly ownerId: {
@@ -556,6 +571,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly ownerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -589,6 +608,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
                 readonly ownerId: { readonly column: 'ownerId' };
               };
             };

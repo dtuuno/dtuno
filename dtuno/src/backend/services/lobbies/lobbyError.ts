@@ -16,7 +16,8 @@ export type LobbyErrorCode =
     | "DRAW_NOT_ALLOWED"
     | "END_TURN_NOT_ALLOWED"
     | "UNO_NOT_AVAILABLE"
-    | "GAME_ALREADY_STARTED";
+    | "GAME_ALREADY_STARTED"
+    | "INVALID_LOBBY_NAME";
 
 const statusByCode: Record<LobbyErrorCode, number> = {
     LOBBY_NOT_FOUND: 404,
@@ -37,6 +38,7 @@ const statusByCode: Record<LobbyErrorCode, number> = {
     END_TURN_NOT_ALLOWED: 409,
     UNO_NOT_AVAILABLE: 409,
     GAME_ALREADY_STARTED: 409,
+    INVALID_LOBBY_NAME: 400,
 };
 
 export class LobbyError extends Error {
