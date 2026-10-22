@@ -88,15 +88,25 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 
 	useEffect(() => {
 		let active = true;
-		void refreshGame()
-			.catch((loadError: unknown) => {
+		async function loadGame() {
+			try {
+				const result = await requestJson<{ game: GameView | null }>(
+					`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
+				);
+				if (!result.game) {
+					router.replace("/");
+					return;
+				}
+				if (active) setGame(result.game);
+			} catch (loadError: unknown) {
 				if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load this game.");
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoading(false);
-			});
+			}
+		}
+		void loadGame();
 		return () => { active = false; };
-	}, [refreshGame]);
+	}, [lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
