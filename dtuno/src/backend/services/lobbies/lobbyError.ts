@@ -4,7 +4,8 @@ export type LobbyErrorCode =
     | "USER_ALREADY_IN_LOBBY"
     | "NOT_A_LOBBY_MEMBER"
     | "NOT_LOBBY_OWNER"
-    | "INVALID_USER_ID";
+    | "INVALID_USER_ID"
+    | "INVALID_LOBBY_NAME";
 
 const statusByCode: Record<LobbyErrorCode, number> = {
     LOBBY_NOT_FOUND: 404,
@@ -13,6 +14,7 @@ const statusByCode: Record<LobbyErrorCode, number> = {
     NOT_A_LOBBY_MEMBER: 404,
     NOT_LOBBY_OWNER: 403,
     INVALID_USER_ID: 400,
+    INVALID_LOBBY_NAME: 400,
 };
 
 export class LobbyError extends Error {

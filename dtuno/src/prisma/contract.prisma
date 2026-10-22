@@ -15,6 +15,7 @@ model User {
 model Lobby {
   id        String             @id @default(uuid())
   ownerId   Int
+  name      String             @default("Unnamed lobby")
   createdAt TimestamptzString  @default(now())
   owner     User               @relation("LobbyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members   LobbyMember[]
