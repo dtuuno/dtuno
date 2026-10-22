@@ -3,12 +3,29 @@ import type { LobbyServiceInterface } from "../interfaces/lobbyServiceInterface"
 import type { LobbyRepository } from "../interfaces/lobbyRepositoryInterface";
 import { LobbyError } from "./lobbyError";
 
+const MAX_LOBBY_NAME_LENGTH = 40;
+export const DEFAULT_LOBBY_NAME = "Unnamed lobby";
+
 export class LobbyService implements LobbyServiceInterface {
     constructor(private readonly lobbyRepository: LobbyRepository) {}
 
-    createLobby(userId: number): Promise<LobbyEntity> {
+    createLobby(userId: number, name?: string): Promise<LobbyEntity> {
         this.validateUserId(userId);
-        return this.lobbyRepository.create(userId);
+        return this.lobbyRepository.create(userId, this.validateLobbyName(name));
+    }
+
+    private validateLobbyName(name?: string): string {
+        const trimmedName = name?.trim() ?? "";
+        if (trimmedName.length === 0) {
+            return DEFAULT_LOBBY_NAME;
+        }
+        if (trimmedName.length > MAX_LOBBY_NAME_LENGTH) {
+            throw new LobbyError(
+                "INVALID_LOBBY_NAME",
+                `The lobby name must be at most ${MAX_LOBBY_NAME_LENGTH} characters.`,
+            );
+        }
+        return trimmedName;
     }
 
     listAvailableLobbies(): Promise<LobbyEntity[]> {

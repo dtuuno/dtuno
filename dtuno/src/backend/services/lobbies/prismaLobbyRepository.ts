@@ -13,6 +13,7 @@ function toUserEntity(user: { id: number; username: string }): UserEntity {
 
 function toLobbyEntity(lobby: {
     id: string;
+    name: string;
     createdAt: string;
     owner: { id: number; username: string } | null;
     members: { user: { id: number; username: string } | null }[];
@@ -29,6 +30,7 @@ function toLobbyEntity(lobby: {
     });
     return {
         id: lobby.id,
+        name: lobby.name,
         owner: toUserEntity(lobby.owner),
         members,
         memberCount: members.length,
@@ -75,7 +77,7 @@ async function lockLobby(
 }
 
 export class PrismaLobbyRepository implements LobbyRepository {
-    async create(userId: number): Promise<LobbyEntity> {
+    async create(userId: number, name: string): Promise<LobbyEntity> {
         try {
             return await db.transaction(async (tx) => {
                 const existingMembership = await tx.orm.public.LobbyMember
@@ -88,7 +90,7 @@ export class PrismaLobbyRepository implements LobbyRepository {
                     );
                 }
 
-                const lobby = await tx.orm.public.Lobby.create({ ownerId: userId });
+                const lobby = await tx.orm.public.Lobby.create({ ownerId: userId, name });
                 await tx.orm.public.LobbyMember.create({ lobbyId: lobby.id, userId });
 
                 const created = await loadLobby(tx.orm, lobby.id);
