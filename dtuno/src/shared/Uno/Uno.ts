@@ -33,12 +33,12 @@ export function isCardLegal(
 		return card.cardType === topCard.cardType && card.value === topCard.value;
 	}
 
-	if (card.color === Color.Black) {
+	if (card.color === Color.Black || card.color === topCard.color) {
 		return true;
 	}
 
 	if (card.cardType === CardType.Number) {
-		return topCard.color === card.color || topCard.value === card.value;
+		return topCard.value === card.value;
 	}
 
 	return card.cardType === topCard.cardType && card.value === topCard.value;
@@ -54,6 +54,19 @@ export function drawCard(unoGame: UnoGame, player: Player): void {
 
 	const card = unoGame.deck.cards.pop()!;
 	player.cardPile.cards.push(card);
+}
+
+export function drawUntilPlayable(unoGame: UnoGame, player: Player): void {
+	const topCard = unoGame.discardPile.cards[unoGame.discardPile.cards.length - 1];
+
+	do {
+		drawCard(unoGame, player);
+	} while (!isCardLegal(
+		player.cardPile.cards[player.cardPile.cards.length - 1],
+		topCard,
+		false,
+		0,
+	));
 }
 
 export function createGame(playerNames: string[]): UnoGame {
@@ -142,5 +155,16 @@ export function canDrawCards(unoGame: UnoGame, player: Player): boolean {
             return false;
         }
     }
+    return true;
+}
+
+export function changeColor(unoGame: UnoGame, player: Player, newColor: Color): boolean {
+    const topCard = unoGame.discardPile.cards[unoGame.discardPile.cards.length - 1];
+
+    if (topCard.color !== Color.Black || newColor === Color.Black) {
+        return false;
+    }
+
+    topCard.color = newColor;
     return true;
 }
