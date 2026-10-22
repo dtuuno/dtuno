@@ -8,6 +8,8 @@ model User {
   updatedAt       temporal.updatedAtString()
   ownedLobbies    Lobby[]              @relation("LobbyOwner")
   lobbyMembership LobbyMember?
+
+  @@map("user")
 }
 
 model Lobby {

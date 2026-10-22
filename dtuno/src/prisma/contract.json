@@ -4,11 +4,11 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
-    "lobby": {
+    "Lobby": {
       "model": "Lobby",
       "namespace": "public"
     },
-    "lobbyMember": {
+    "LobbyMember": {
       "model": "LobbyMember",
       "namespace": "public"
     },
@@ -91,7 +91,7 @@
                 }
               },
               "namespaceId": "public",
-              "table": "lobby"
+              "table": "Lobby"
             }
           },
           "LobbyMember": {
@@ -165,7 +165,7 @@
                 }
               },
               "namespaceId": "public",
-              "table": "lobbyMember"
+              "table": "LobbyMember"
             }
           },
           "User": {
@@ -258,7 +258,7 @@
                 }
               },
               "namespaceId": "public",
-              "table": "User"
+              "table": "user"
             }
           }
         }
@@ -270,25 +270,25 @@
       "public": {
         "entries": {
           "table": {
-            "lobby": {
+            "Lobby": {
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
                   "default": {
                     "expression": "now()",
                     "kind": "function"
                   },
-                  "nativeType": "timestamptz",
                   "nullable": false
                 },
                 "id": {
                   "codecId": "pg/text@1",
-                  "nativeType": "text",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "ownerId": {
                   "codecId": "pg/int4@1",
-                  "nativeType": "int4",
+                  "dataType": "pg/int4",
                   "nullable": false
                 }
               },
@@ -300,7 +300,7 @@
                       "ownerId"
                     ],
                     "namespaceId": "public",
-                    "tableName": "lobby"
+                    "tableName": "Lobby"
                   },
                   "target": {
                     "columns": [
@@ -316,8 +316,8 @@
                   "columns": [
                     "ownerId"
                   ],
-                  "name": "lobby_ownerId_idx_e2d0c1ef",
-                  "prefix": "lobby_ownerId_idx",
+                  "name": "Lobby_ownerId_idx_e2d0c1ef",
+                  "prefix": "Lobby_ownerId_idx",
                   "unique": false
                 }
               ],
@@ -328,25 +328,25 @@
               },
               "uniques": []
             },
-            "lobbyMember": {
+            "LobbyMember": {
               "columns": {
                 "joinedAt": {
                   "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
                   "default": {
                     "expression": "now()",
                     "kind": "function"
                   },
-                  "nativeType": "timestamptz",
                   "nullable": false
                 },
                 "lobbyId": {
                   "codecId": "pg/text@1",
-                  "nativeType": "text",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "userId": {
                   "codecId": "pg/int4@1",
-                  "nativeType": "int4",
+                  "dataType": "pg/int4",
                   "nullable": false
                 }
               },
@@ -358,14 +358,14 @@
                       "lobbyId"
                     ],
                     "namespaceId": "public",
-                    "tableName": "lobbyMember"
+                    "tableName": "LobbyMember"
                   },
                   "target": {
                     "columns": [
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "lobby"
+                    "tableName": "Lobby"
                   }
                 },
                 {
@@ -375,7 +375,7 @@
                       "userId"
                     ],
                     "namespaceId": "public",
-                    "tableName": "lobbyMember"
+                    "tableName": "LobbyMember"
                   },
                   "target": {
                     "columns": [
@@ -391,8 +391,8 @@
                   "columns": [
                     "lobbyId"
                   ],
-                  "name": "lobbyMember_lobbyId_idx_603b63ab",
-                  "prefix": "lobbyMember_lobbyId_idx",
+                  "name": "LobbyMember_lobbyId_idx_603b63ab",
+                  "prefix": "LobbyMember_lobbyId_idx",
                   "unique": false
                 }
               ],
@@ -467,10 +467,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "dc73e1860d776cb62f8767b1e65a9b2f0399e25acfd9da6a8d37b5be74445ad1"
+    "storageHash": "fdbe3012040f2f3b4024d6bad6c5a5b6eb378e218e907339123bdfb489621de8"
   },
   "execution": {
-    "executionHash": "1f314019973f4772deccb5ff4bff36d8f811d54b3f24a30aeb8d435af93af7cd",
+    "executionHash": "26ec0628dcdbe5f4331e12b53e60559e7969abefbefbc6a9d930d94deed5b703",
     "mutations": {
       "defaults": [
         {
@@ -479,9 +479,9 @@
             "kind": "generator"
           },
           "ref": {
-            "column": "id",
-            "namespace": "public",
-            "table": "lobby"
+            "entry": "Lobby",
+            "field": "id",
+            "namespace": "public"
           }
         },
         {
@@ -494,7 +494,7 @@
             "kind": "generator"
           },
           "ref": {
-            "entry": "User",
+            "entry": "user",
             "field": "updatedAt",
             "namespace": "public"
           }
