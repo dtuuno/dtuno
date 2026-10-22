@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest";
 import {
     canDrawCards,
+    changeColor,
     callUno,
     createGame,
     drawCard,
@@ -235,6 +236,15 @@ describe("Uno rules", () => {
 
         game.players[0].cardPile.cards.push(new Card(Color.Red, CardType.Number, 2));
         expect(canDrawCards(game, game.players[0])).toBe(false);
+    });
+
+    it("changes the active wild card color", () => {
+        const wild = new Card(Color.Black, CardType.Draw, 4);
+        const game = gameWithCards([wild]);
+
+        expect(changeColor(game, game.players[0], Color.Green)).toBe(true);
+        expect(wild.color).toBe(Color.Green);
+        expect(changeColor(game, game.players[0], Color.Red)).toBe(false);
     });
 });
 

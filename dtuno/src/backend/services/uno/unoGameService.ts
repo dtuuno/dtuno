@@ -9,6 +9,7 @@ import {
 	endTurn as endGameTurn,
 	isCardLegal,
 	playCard as applyCardPlay,
+	changeColor as applyColorChange,
 } from "@/src/shared/Uno/Uno";
 import type { UnoGame } from "@/src/shared/Uno/UnoGame";
 
@@ -61,6 +62,7 @@ export type UnoGameView = {
 	unoCallerId: string | null;
 	winnerId: string | null;
 	canPlayAnyCard: boolean;
+	canChangeColor: boolean;
 };
 
 function fail(code: LobbyErrorCode, message: string): never {
@@ -69,8 +71,9 @@ function fail(code: LobbyErrorCode, message: string): never {
 
 function cardAsset(card: Card): { asset: string; label: string; color: string } {
 	const colorName = COLOR_NAMES[card.color] ?? "Red";
-	if (card.color === Color.Black) {
-		const isDrawFour = card.cardType === CardType.Draw && card.value === 4;
+	const isWild = card.cardType === CardType.Draw && (card.value === 0 || card.value === 4);
+	if (card.color === Color.Black || isWild) {
+		const isDrawFour = card.value === 4;
 		return {
 			asset: isDrawFour ? "Wild_Draw" : "Wild",
 			label: isDrawFour ? "Wild Draw Four" : "Wild",
@@ -195,6 +198,20 @@ export class UnoGameService {
 		return this.toGameView(lobbyId, active, String(userId));
 	}
 
+	changeColor(lobbyId: string, userId: number, newColor: Color): UnoGameView {
+		const active = this.getActiveGame(lobbyId);
+		const playerIndex = this.getPlayerIndex(active, userId);
+		this.requireCurrentTurn(active, playerIndex);
+		if (![Color.Red, Color.Blue, Color.Green, Color.Yellow].includes(newColor)) {
+			fail("ILLEGAL_MOVE", "Choose a valid UNO color.");
+		}
+		const player = active.game.players[playerIndex];
+		if (!player || !active.game.hasPlayedPreviousCard || !applyColorChange(active.game, player, newColor)) {
+			fail("ILLEGAL_MOVE", "Choose a color after playing a wild card.");
+		}
+		return this.toGameView(lobbyId, active, String(userId));
+	}
+
 	private getActiveGame(lobbyId: string): ActiveUnoGame {
 		const active = this.games.get(lobbyId);
 		if (!active) {
@@ -264,12 +281,13 @@ export class UnoGameService {
 			cardsToBeDrawn: game.cardsToBeDrawn,
 			isYourTurn,
 			canDraw: isYourTurn && !game.hasPlayedPreviousCard && canDrawCards(game, ownPlayer),
-			canEndTurn: isYourTurn && game.hasPlayedPreviousCard && winnerPlayerIndex === null,
+			canEndTurn: isYourTurn && game.hasPlayedPreviousCard && topCard.color !== Color.Black && winnerPlayerIndex === null,
 			canCallUno: isYourTurn && game.hasPlayedPreviousCard && ownPlayer.cardPile.cards.length === 1 && !game.hasCalledUno,
 			hasCalledUno: isYourTurn && game.hasCalledUno,
 			unoCallerId: game.hasCalledUno ? playerIds[game.currentPlayerIndex] ?? null : null,
 			winnerId: winnerPlayerIndex === null ? null : playerIds[winnerPlayerIndex] ?? null,
 			canPlayAnyCard,
+			canChangeColor: isYourTurn && game.hasPlayedPreviousCard && topCard.color === Color.Black,
 		};
 	}
 }

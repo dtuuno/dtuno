@@ -30,6 +30,7 @@ type GameView = {
 	unoCallerId: string | null;
 	winnerId: string | null;
 	canPlayAnyCard: boolean;
+	canChangeColor: boolean;
 };
 
 type ApiError = { error?: { message?: string } };
@@ -124,7 +125,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		};
 	}, [refreshGame]);
 
-	async function runAction(action: string, extra?: { cardIndex?: number }) {
+	async function runAction(action: string, extra?: { cardIndex?: number; color?: string }) {
 		setBusy(true);
 		setError("");
 		setMessage("");
@@ -251,6 +252,24 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				</div>
 
 				{(error || message) && <div className="game-toast" role={error ? "alert" : "status"}>{error || message}</div>}
+				{game.canChangeColor && (
+					<div className="color-picker" role="dialog" aria-label="Choose a color">
+						<strong>Choose the next color</strong>
+						<div className="color-picker__buttons">
+							{(["red", "blue", "green", "yellow"] as const).map((color) => (
+								<button
+									className={`color-picker__button color-picker__button--${color}`}
+									key={color}
+									type="button"
+									disabled={busy}
+									onClick={() => void runAction("change-color", { color })}
+								>
+									{color}
+								</button>
+							))}
+						</div>
+					</div>
+				)}
 				{winner
 					? <div className="uno-callout" role="status"><span>{winner.id === game.players.find((player) => player.isYou)?.id ? "YOU WIN!" : `${winner.name} WINS!`}</span><small>Game over</small></div>
 					: game.unoCallerId && <div className="uno-callout" role="status"><span>UNO!</span><small>{game.players.find((player) => player.id === game.unoCallerId)?.name}</small></div>}
