@@ -1,13 +1,22 @@
+# npm version must match what devs run locally when generating package-lock.json
+ARG NPM_VERSION=11.6.2
+
 # ---- deps: install production dependencies only ----
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
+ARG NPM_VERSION
 WORKDIR /app
+
+RUN npm install --global npm@${NPM_VERSION}
 
 COPY dtuno/package.json dtuno/package-lock.json ./
 RUN npm ci --omit=dev
 
 # ---- build: install all deps and build the app ----
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
+ARG NPM_VERSION
 WORKDIR /app
+
+RUN npm install --global npm@${NPM_VERSION}
 
 COPY dtuno/package.json dtuno/package-lock.json ./
 RUN npm ci
@@ -16,7 +25,7 @@ COPY dtuno/ ./
 RUN npm run build
 
 # ---- runner: minimal production image ----
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
