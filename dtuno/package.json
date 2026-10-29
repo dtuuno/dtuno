@@ -3,6 +3,10 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22",
+    "npm": ">=11.4"
+  },
   "scripts": {
     "dev": "node server.mjs dev",
     "build": "next build",
