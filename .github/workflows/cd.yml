@@ -1,20 +1,31 @@
+# Regular flow:
+#  - PR to development  -> builds and pushes a "dev-<PR number>" image used by
+#                          the dev environment / testers. Not deployed.
+#  - PR to main         -> builds and pushes a "pr-<PR number>" verification
+#                          image so pipeline/Dockerfile issues surface before
+#                          merge. Not deployed.
+#  - v* tag on main     -> builds and pushes an image tagged with the version,
+#                          then deploys it to the server. Cut release tags
+#                          manually from main after the merge has verified.
+#  - workflow_dispatch  -> builds and deploys a chosen git tag or commit SHA
+#                          (hotfix / rollback path).
 name: CD
 
-# Deploys a git tag or commit SHA to production.
-# Trigger it from GitHub: Actions -> CD -> "Run workflow", entering the
-# git tag (e.g. v1.2.3) or commit SHA you want to deploy.
-# (A pull_request trigger is temporarily enabled to test the pipeline —
-# PR runs get the image tag "pr-<PR number>" instead.)
 on:
+  pull_request:
+    branches: [development, main]
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
         description: "Git tag or commit SHA to deploy (e.g. v1.2.3)"
         required: true
         type: string
-  pull_request: # TEMPORARY!
 
-# Never allow two deploys to overlap.
+# Never allow two image builds / deploys to overlap. Builds queue behind a
+# running deploy instead of interleaving with it; the queue is harmless.
 concurrency:
   group: cd-production
   cancel-in-progress: false
@@ -29,19 +40,24 @@ jobs:
     outputs:
       image_tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - name: Checkout (at the requested tag)
+      - name: Checkout (at the requested ref)
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Resolve image tag
         id: tag
-        run: |
-          if [ -z "${{ inputs.tag }}" ]; then
-            # PR runs have no workflow_dispatch input — use a stable PR tag
-            echo "tag=pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
-          else
+        run: | # Give the image a tag based on either a manual dispatch, a PR number, or the git ref name (tag or branch).
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
             echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            if [ "${{ github.base_ref }}" = "development" ]; then
+              echo "tag=dev-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+            else
+              echo "tag=pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Lowercase image name (ghcr.io requires lowercase)
@@ -68,7 +84,15 @@ jobs:
     name: Deploy to Production
     runs-on: ubuntu-latest
     needs: build # only deploys if the image built successfully
+    # Production deploys only for release tags pushed to main (or a manual
+    # dispatch). PR builds never touch production.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_type == 'tag')
     environment: production # gives deploy history + optional approval gate
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Set up SSH key
         uses: webfactory/ssh-agent@v0.9.0
