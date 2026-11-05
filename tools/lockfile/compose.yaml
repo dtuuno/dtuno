@@ -1,0 +1,20 @@
+services:
+  lockfile:
+    build:
+      context: ../..
+      dockerfile: tools/lockfile/Dockerfile
+    image: dtuno-lockfile-tool
+    working_dir: /workspace
+    volumes:
+      - type: bind
+        source: ../../dtuno
+        target: /workspace
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        NPM_VERSION="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+        echo "Refreshing package-lock.json with npm $${NPM_VERSION} on Linux/Alpine"
+        npm install --global "npm@$${NPM_VERSION}" --no-audit --no-fund
+        npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+    restart: "no"
