@@ -21,3 +21,9 @@ npm install
 npm run db:sync
 npm run dev
 ```
+
+## SPA navigation and state
+
+The app uses Next.js client-side navigation between `/`, `/lobbies`, `/lobbies/{lobbyId}`, and `/game/{lobbyId}`. The root layout keeps the authentication and application-state providers mounted while those routes change, so navigation does not reload the document.
+
+`dtuno/src/app/state/appState.tsx` is the shared reducer-backed state manager for lobby lists, the current lobby, and the current game snapshot. Screens load and update that state through the existing API routes. The server remains authoritative for authentication, lobby membership, and UNO rules; Socket.IO events refresh the client view when lobby or game data changes.
