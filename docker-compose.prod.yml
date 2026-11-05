@@ -26,7 +26,9 @@ services:
     # This healthcheck is the deploy gate: `docker compose up -d --wait`
     # blocks until it passes, and the deploy script rolls back if it doesn't.
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      # 127.0.0.1, NOT localhost: BusyBox wget in Alpine resolves localhost to
+      # ::1 first and does not fall back, while server.mjs binds IPv4 only.
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000"]
       interval: 10s
       timeout: 5s
       retries: 6
