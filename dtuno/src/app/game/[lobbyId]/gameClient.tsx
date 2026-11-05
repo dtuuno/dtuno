@@ -5,33 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
-
-type CardView = {
-	asset: string;
-	label: string;
-	color: string;
-	playable: boolean;
-};
-
-type GameView = {
-	lobbyId: string;
-	players: { id: string; name: string; cardCount: number; isCurrent: boolean; isYou: boolean }[];
-	hand: CardView[];
-	currentPlayerId: string;
-	topCard: CardView;
-	deckCount: number;
-	discardCount: number;
-	cardsToBeDrawn: number;
-	isYourTurn: boolean;
-	canDraw: boolean;
-	canEndTurn: boolean;
-	canCallUno: boolean;
-	hasCalledUno: boolean;
-	unoCallerId: string | null;
-	winnerId: string | null;
-	canPlayAnyCard: boolean;
-	canChangeColor: boolean;
-};
+import { useAppState, type CardView, type GameView } from "../../state/appState";
 
 type ApiError = { error?: { message?: string } };
 type HandCardStyle = CSSProperties & { "--card-order": number; "--card-rotation": string };
@@ -69,7 +43,8 @@ function cardLabel(card: CardView): string {
 
 export default function GameClient({ lobbyId }: { lobbyId: string }) {
 	const router = useRouter();
-	const [game, setGame] = useState<GameView | null>(null);
+	const { state, dispatch } = useAppState();
+	const game = state.game;
 	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
@@ -80,24 +55,27 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 			`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 		);
 		if (!result.game) {
+			dispatch({ type: "game/set", game: null });
 			router.replace("/");
 			return;
 		}
-		setGame(result.game);
-	}, [lobbyId, router]);
+		dispatch({ type: "game/set", game: result.game });
+	}, [dispatch, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
+		dispatch({ type: "game/set", game: null });
 		async function loadGame() {
 			try {
 				const result = await requestJson<{ game: GameView | null }>(
 					`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 				);
 				if (!result.game) {
+					dispatch({ type: "game/set", game: null });
 					router.replace("/");
 					return;
 				}
-				if (active) setGame(result.game);
+				if (active) dispatch({ type: "game/set", game: result.game });
 			} catch (loadError: unknown) {
 				if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load this game.");
 			} finally {
@@ -106,7 +84,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		}
 		void loadGame();
 		return () => { active = false; };
-	}, [lobbyId, router]);
+	}, [dispatch, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
@@ -144,7 +122,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/game/actions`,
 				{ method: "POST", body: JSON.stringify({ action, ...extra }) },
 			);
-			setGame(result.game);
+			dispatch({ type: "game/set", game: result.game });
 		} catch (actionError) {
 			setError(actionError instanceof Error ? actionError.message : "The move could not be completed.");
 			void refreshGame().catch(() => undefined);
@@ -160,6 +138,8 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/members/me`,
 				{ method: "DELETE" },
 			);
+			dispatch({ type: "game/set", game: null });
+			dispatch({ type: "lobby/set", lobby: null });
 			router.replace("/");
 		} catch (leaveError) {
 			setError(leaveError instanceof Error ? leaveError.message : "Could not leave the game.");
