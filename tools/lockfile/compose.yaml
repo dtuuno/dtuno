@@ -17,4 +17,8 @@ services:
         echo "Refreshing package-lock.json with npm $${NPM_VERSION} on Linux/Alpine"
         npm install --global "npm@$${NPM_VERSION}" --no-audit --no-fund
         npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+        echo "Checking the refreshed lockfile for Alpine/Linux"
+        npm ci --dry-run --ignore-scripts --no-audit --no-fund
+        echo "Checking the refreshed lockfile for Windows x64"
+        npm ci --dry-run --ignore-scripts --no-audit --no-fund --os=win32 --cpu=x64
     restart: "no"
