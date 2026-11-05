@@ -6,7 +6,7 @@
 
 services:
   dtuno-app:
-    image: ghcr.io/REPLACE_ME/unoOnlineDevOps:${APP_IMAGE_TAG:-latest}
+    image: ghcr.io/dtuuno/dtuno:${APP_IMAGE_TAG:-latest}
     container_name: dtuno-app
     ports:
       - "3000:3000"
