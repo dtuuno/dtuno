@@ -28,8 +28,13 @@ PREV_TAG="${PREV_TAG:-latest}"
 rollback() {
   echo "!! Deploy of '$TAG' failed — rolling back to '$PREV_TAG'"
   sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$PREV_TAG/" .env
-  $COMPOSE up -d --wait dtuno-app
-  echo "!! Rollback complete. '$PREV_TAG' is live again."
+  if docker inspect dtuno-app > /dev/null 2>&1; then
+    $COMPOSE pull dtuno-app || true
+    $COMPOSE up -d --wait dtuno-app
+    echo "!! Rollback complete. '$PREV_TAG' is live again."
+  else
+    echo "!! No previous deployment found on this host — nothing to roll back to."
+  fi
   exit 1
 }
 trap rollback ERR
@@ -45,10 +50,16 @@ git checkout --force "$TAG"
 #    .env, so this single line switches the running version.
 sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$TAG/" .env
 
-# 3. Pull the new image (old container still serving traffic here).
+# 3. Pull the new image (old container still serving traffic here) and make
+#    sure the database is running. On a first deploy the db container does not
+#    exist yet, and migrations need a reachable database.
 $COMPOSE pull dtuno-app
+$COMPOSE up -d --wait db
 
 # 4. Migrate the database FIRST, using the NEW image against the OLD database.
+#    This runs inside a one-off container from the same image (the Prisma CLI,
+#    schema and migrations are baked into it), so nothing runs or installs on
+#    the host.
 #    Migrations must be backwards-compatible so the old code keeps working
 #    during the swap window.
 #    NOTE: this must not prompt interactively over SSH. If `npm run db:migrate`

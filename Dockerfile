@@ -43,6 +43,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/server.mjs ./server.mjs
 
+# Prisma CLI config, schema and migrations, baked into the image so
+# `npm run db:migrate` can run in a one-off container from this same image
+# (deploy.sh does this before swapping containers).
+COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder --chown=nextjs:nodejs /app/src/prisma ./src/prisma
+COPY --from=builder --chown=nextjs:nodejs /app/migrations ./migrations
+
 USER nextjs
 
 EXPOSE 3000
