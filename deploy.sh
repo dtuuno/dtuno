@@ -42,9 +42,18 @@ POSTGRES_DB=dtuno
 
 DATABASE_URL="postgresql://dtuno:$PGPW@db:5432/dtuno"
 
+# next-auth / WebSocket tokens. Required by server.mjs; without it the app exits.
+AUTH_SECRET=$(openssl rand -hex 32)
+
 # Which image version is deployed. deploy.sh rewrites this line on every deploy.
 APP_IMAGE_TAG=
 EOF
+  fi
+
+  # Backfill keys added after an older .env was generated (e.g. AUTH_SECRET).
+  if ! grep -q '^AUTH_SECRET=' .env; then
+    echo "AUTH_SECRET=$(openssl rand -hex 32)" >> .env
+    echo "==> Added AUTH_SECRET to existing .env"
   fi
 }
 
@@ -59,20 +68,26 @@ fi
 TAG="${1:?usage: deploy.sh <git-tag-or-sha>}"
 generate_env
 
-# Version currently deployed (used for rollback). Defaults to "latest".
+# Version currently deployed (used for rollback). Empty on a first deploy.
 PREV_TAG="$(grep '^APP_IMAGE_TAG=' .env | cut -d= -f2- || true)"
-PREV_TAG="${PREV_TAG:-latest}"
+FIRST_DEPLOY=0
+if [ -z "$PREV_TAG" ]; then
+  FIRST_DEPLOY=1
+  PREV_TAG="latest"
+fi
 
 rollback() {
-  echo "!! Deploy of '$TAG' failed — rolling back to '$PREV_TAG'"
-  sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$PREV_TAG/" .env
-  if docker inspect dtuno-app > /dev/null 2>&1; then
-    $COMPOSE pull dtuno-app || true
-    $COMPOSE up -d --wait dtuno-app
-    echo "!! Rollback complete. '$PREV_TAG' is live again."
-  else
-    echo "!! No previous deployment found on this host — nothing to roll back to."
+  echo "!! Deploy of '$TAG' failed"
+  if [ "$FIRST_DEPLOY" = "1" ] || ! docker inspect dtuno-app > /dev/null 2>&1; then
+    sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=/" .env
+    echo "!! No previous version to roll back to."
+    exit 1
   fi
+  echo "!! Rolling back to '$PREV_TAG'"
+  sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$PREV_TAG/" .env
+  $COMPOSE pull dtuno-app || true
+  $COMPOSE up -d --wait dtuno-app
+  echo "!! Rollback complete. '$PREV_TAG' is live again."
   exit 1
 }
 trap rollback ERR
