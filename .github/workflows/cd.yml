@@ -99,11 +99,20 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
+      # Login uses the same GitHub credentials as the build job's ghcr.io
+      # push (github.actor + GITHUB_TOKEN). The token is piped over SSH into
+      # `docker login --password-stdin` so it never appears on a shell
+      # command line on the server. The GITHUB_TOKEN is short-lived — it
+      # expires when this workflow run ends, so no persistent secret is
+      # stored on the server.
       - name: Run deploy script on the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new \
+          echo "$GH_TOKEN" | ssh -o StrictHostKeyChecking=accept-new \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            "bash /opt/dtuno/deploy.sh ${{ needs.build.outputs.image_tag }}"
+            "docker login ghcr.io -u ${{ github.actor }} --password-stdin \
+              && bash /opt/dtuno/deploy.sh ${{ needs.build.outputs.image_tag }}"
 
       - name: Verify deployment
         run: |
