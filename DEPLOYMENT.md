@@ -18,6 +18,8 @@ git tag v1.2.3  →  Actions tab → Run workflow (CD, enter tag)
                                    └─ fail? → auto-rollback to previous tag)
 ```
 
+Before migrations and the swap, the workflow also `scp`s the freshly checked-out `deploy.sh` and `docker-compose.prod.yml` to the server: the server's own copy is whatever the last-deployed tag contained, so it must be updated from this deploy's tag *before* it is run (fresh `--init-env` paths, tunnel port mapping, etc.).
+
 Downtime: a few seconds during the container swap only — the image pull and DB migration happen while the old container is still running.
 
 **Files involved:**
@@ -87,20 +89,19 @@ chmod 600 ~/.ssh/authorized_keys
 
 As the `deploy` user on the server:
 
-### 2.1 Clone the repo
+> **No `git clone` needed.** The CD pipeline pushes `deploy.sh` and
+> `docker-compose.prod.yml` onto the server on every deploy — on disk the
+> server only ever needs `/opt/dtuno/.env` (below) and Docker.
+
+### 2.1 Create the production `.env`
+
+Either create it manually:
 
 ```bash
-cd /opt/dtuno
-git clone https://github.com/YOUR_USERNAME/unoOnlineDevOps.git .
+nano /opt/dtuno/.env
 ```
 
-### 2.2 Create the production `.env`
-
-```bash
-cp .env.example .env && nano .env
-```
-
-Fill it in — this is the **only** place production secrets live (it is gitignored, never commit it):
+This is the **only** place production secrets live (it is never committed to git):
 
 ```bash
 # PostgreSQL settings
@@ -112,34 +113,23 @@ POSTGRES_DB=dtuno
 APP_IMAGE_TAG=latest
 ```
 
-> `DATABASE_URL` is **not** needed here — `docker-compose.prod.yml` builds it from the three `POSTGRES_*` values.
+…or skip this entirely: on the first CD deploy, the workflow syncs `deploy.sh`
+and runs `deploy.sh --init-env`, which generates the `.env` automatically with a
+strong random `POSTGRES_PASSWORD` (and starts the database).
 
-### 2.3 Point the compose file at YOUR image
+> `DATABASE_URL` is **not** needed in `.env` — `docker-compose.prod.yml` builds it from the three `POSTGRES_*` values.
 
-Edit `docker-compose.prod.yml` and replace the image line:
+### 2.2 Point the compose file at YOUR image (in the repo, not the server)
+
+The server's `docker-compose.prod.yml` is overwritten by every CD deploy, so
+its image name is kept right in the repo. Check that `docker-compose.prod.yml`
+in the repo points at your image:
 
 ```yaml
 image: ghcr.io/YOUR_USERNAME/unoonlinedevops:${APP_IMAGE_TAG:-latest}
 ```
 
 ⚠️ The repo part must be **all lowercase** (ghcr.io requirement) — e.g. `ghcr.io/nikla/unoonlinedevops`, matching what the workflow pushes (`ghcr.io/nikla/unoonlinedevops:v1.2.3`).
-
-### 2.4 Sanity-check the compose file
-
-```bash
-docker compose -f docker-compose.prod.yml config
-```
-
-Should print the resolved config with no errors. (The app can't start yet — no image exists in ghcr.io until the first workflow run.)
-
-### 2.5 If your repo/image is private, log in to ghcr.io once
-
-```bash
-docker login ghcr.io -u YOUR_GITHUB_USERNAME
-# password: a personal access token (classic) with `read:packages` scope
-```
-
-Skip this if the package is public (GitHub packages are public by default for public repos).
 
 ---
 

@@ -9,11 +9,15 @@
 # this runs, the database is already migrated and this script only swaps.
 #
 # How downtime stays minimal:
-#   The pull and the checkout happen while the CURRENT container is still
-#   running and serving traffic. The old container is only stopped when
-#   `docker compose up -d --wait` swaps in the new one, which takes a few
-#   seconds. Total user-visible downtime = that swap only. (True zero-downtime
-#   needs a reverse proxy + blue/green containers — see the deployment README.)
+#   The pull happens while the CURRENT container is still running and serving
+#   traffic. The old container is only stopped when `docker compose up -d
+#   --wait` swaps in the new one, which takes a few seconds. Total
+#   user-visible downtime = that swap only. (True zero-downtime needs a
+#   reverse proxy + blue/green containers — see the deployment README.)
+#
+# The server does NOT need a git checkout. The CD pipeline scp's this script
+# and docker-compose.prod.yml over on every deploy; on disk it only needs
+# this script and a .env (auto-generated on first run if missing).
 #
 # Safety:
 #   - Every release is an immutable image tagged with the git tag.
@@ -75,25 +79,23 @@ trap rollback ERR
 
 echo "==> Deploying '$TAG' (previous: '$PREV_TAG')"
 
-# 1. Check out the exact commit being deployed, so the compose file on disk
-#    matches the image. Happens BEFORE anything is swapped.
-git fetch origin main --tags --force
-git checkout --force "$TAG"
-
-# 2. Pin the image version. docker compose interpolates APP_IMAGE_TAG from
+# 1. Pin the image version. docker compose interpolates APP_IMAGE_TAG from
 #    .env, so this single line switches the running version.
+#    (This script and docker-compose.prod.yml are scp'd onto the server by
+#    the CD pipeline, so there is no git repo needed on the server.)
+#    Happens BEFORE anything is swapped.
 sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$TAG/" .env
 
-# 3. Pull the new image (old container still serving traffic here). The
+# 2. Pull the new image (old container still serving traffic here). The
 #    database is NOT migrated here — the CD pipeline already did that.
 $COMPOSE pull dtuno-app
 
-# 4. Swap. `--wait` blocks until the new container reports healthy; if it
+# 3. Swap. `--wait` blocks until the new container reports healthy; if it
 #    never does, this command fails -> trap -> automatic rollback. Starts the
 #    database via depends_on if it isn't running yet (first deploy).
 $COMPOSE up -d --wait dtuno-app
 
-# 5. Extra end-to-end check from the host itself.
+# 4. Extra end-to-end check from the host itself.
 #    (Assumes GET / returns 200 — adjust the path if your health route differs.)
 curl -fsS --max-time 10 http://localhost:3000/ > /dev/null
 

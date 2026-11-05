@@ -133,6 +133,16 @@ jobs:
           npm install --no-save --no-fund --no-audit $PKGS
           npx prisma --version
 
+      # The server does NOT have a git checkout reused across deploys — only
+      # this script and docker-compose.prod.yml, kept in sync from the tag
+      # being deployed (this job checked it out). Push them before anything
+      # uses them.
+      - name: Sync deploy script and compose file to server
+        run: |
+          scp -o StrictHostKeyChecking=accept-new \
+            deploy.sh docker-compose.prod.yml \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/dtuno/
+
       # Seeds .env on first deploy (deploy.sh --init-env) and lets migrations
       # reach the database.
       - name: Ensure database is running
