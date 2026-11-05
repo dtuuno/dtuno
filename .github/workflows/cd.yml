@@ -73,12 +73,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
+          target: runner
           push: true
+          cache-to: type=gha
+          cache-from: type=gha
           tags: |
             ${{ env.IMAGE_REPO }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE_REPO }}:${{ github.sha }}
@@ -101,6 +107,62 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      # Migrations run here, on the CI runner, rather than in docker
+      # containers on the server — so images carry no Prisma CLI at all
+      # (small, fast builds). Old app version keeps serving throughout.
+      - name: Checkout (at the tag being deployed)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.image_tag }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install migration tooling
+        working-directory: dtuno
+        run: |
+          set -euo pipefail
+          PKGS="$(node -e "
+            const d={...require('./package.json').dependencies,
+                     ...require('./package.json').devDependencies};
+            ['@prisma/cli-engine','prisma','@prisma/orm-postgres','dotenv','tsx']
+              .forEach(n => process.stdout.write(n + '@' + d[n] + ' '))")"
+          npm install --no-save --no-fund --no-audit $PKGS
+          npx prisma --version
+
+      # Seeds .env on first deploy (deploy.sh --init-env) and lets migrations
+      # reach the database.
+      - name: Ensure database is running
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
+            "bash /opt/dtuno/deploy.sh --init-env \
+              && cd /opt/dtuno \
+              && docker compose -f docker-compose.prod.yml up -d --wait db"
+
+      # The database is only published to the SERVER'S localhost
+      # (docker-compose.prod.yml maps 127.0.0.1:5432:5432 — never the public
+      # interface), and the SSH tunnel relays it to this runner. DB creds are
+      # read from the server's .env and masked.
+      - name: Run DB migrations
+        run: |
+          set -euo pipefail
+          SSH="ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          $SSH -f -N -o ExitOnForwardFailure=yes -L 5433:127.0.0.1:5432
+          trap 'pkill -f "5433:127.0.0.1:5432" || true' EXIT
+          cd dtuno
+          PU="$($SSH "grep -m1 '^POSTGRES_USER=' /opt/dtuno/.env | cut -d= -f2- || echo dtuno")"
+          PW="$($SSH "grep -m1 '^POSTGRES_PASSWORD=' /opt/dtuno/.env | cut -d= -f2-")"
+          PD="$($SSH "grep -m1 '^POSTGRES_DB=' /opt/dtuno/.env | cut -d= -f2- || echo dtuno")"
+          echo "::add-mask::$PW"
+          PWENC="$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$PW")"
+          echo "::add-mask::$PWENC"
+          export DATABASE_URL="postgresql://$PU:$PWENC@127.0.0.1:5433/$PD"
+          npm run db:migrate
 
       # Login uses the same GitHub credentials as the build job's ghcr.io
       # push (github.actor + GITHUB_TOKEN). The token is piped over SSH into

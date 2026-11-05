@@ -3,6 +3,10 @@
 #
 # Run from the repo root on the server:
 #   docker compose -f docker-compose.prod.yml up -d --wait
+#
+# DB migrations are run by the CD pipeline: a job on the GitHub runner does
+# `db:migrate` through an SSH tunnel to this host before the app container is
+# swapped — see .github/workflows/cd.yml (deploy job).
 
 services:
   dtuno-app:
@@ -45,8 +49,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # NOTE: intentionally NO "ports:" section — the database stays private
-    # to the compose network and is never reachable from the internet.
+    ports:
+      # Bound to the host's loopback interface ONLY: reachable through an SSH
+      # tunnel for the CD pipeline's migrations, never from the internet (ufw
+      # doesn't allow 5432 either).
+      - "127.0.0.1:5432:5432"
 
 volumes:
   postgres_data:

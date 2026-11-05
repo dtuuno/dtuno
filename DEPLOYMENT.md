@@ -2,7 +2,7 @@
 
 How this app gets deployed to the production server.
 
-**How it works, in one paragraph:** you create a git tag (e.g. `v1.2.3`), then manually run the **CD** workflow in GitHub Actions. It builds a Docker image from that tag, pushes it to GitHub Container Registry (ghcr.io), then SSHes into the server and runs `deploy.sh`, which pulls that exact image, migrates the database, swaps the container, health-checks it, and **rolls back automatically** if anything fails.
+**How it works, in one paragraph:** you create a git tag (e.g. `v1.2.3`), then manually run the **CD** workflow in GitHub Actions. It builds a Docker image from that tag, pushes it to GitHub Container Registry (ghcr.io), runs the database migrations from the workflow itself (via an SSH tunnel to the production database — images carry no migration tooling), then SSHes into the server and runs `deploy.sh`, which pulls that exact image, swaps the container, health-checks it, and **rolls back automatically** if anything fails.
 
 ```
 git tag v1.2.3  →  Actions tab → Run workflow (CD, enter tag)
@@ -11,7 +11,10 @@ git tag v1.2.3  →  Actions tab → Run workflow (CD, enter tag)
               build image → push ghcr.io
                         │
                         ▼
-        SSH → deploy.sh v1.2.3  (pull → migrate → swap → health check
+        SSH tunnel → db:migrate from the workflow runner
+                        │
+                        ▼
+        SSH → deploy.sh v1.2.3  (check out → pin → pull → swap
                                    └─ fail? → auto-rollback to previous tag)
 ```
 
@@ -21,8 +24,8 @@ Downtime: a few seconds during the container swap only — the image pull and DB
 
 | File | Purpose |
 |---|---|
-| `.github/workflows/cd.yml` | The CD workflow (manual trigger only — never runs automatically) |
-| `deploy.sh` | Runs on the server: pin → pull → migrate → swap → verify → rollback |
+| `.github/workflows/cd.yml` | The CD workflow: builds images, runs migrations (SSH tunnel), deploys |
+| `deploy.sh` | Runs on the server: pin → pull → swap → verify → rollback |
 | `docker-compose.prod.yml` | Production compose — pulls a tagged image, no `build:`, DB not exposed to the internet |
 
 ---
@@ -194,7 +197,7 @@ Your app is live on `http://<server-ip>:3000`. Subsequent deploys: create a new 
 
 **Option A — redeploy an old tag (normal way):** run the CD workflow again, entering the previous tag (e.g. `v0.1.0`). Old images stay in ghcr.io forever, so this always works.
 
-**Option B — emergency, directly on the server:**
+**Option B — emergency, directly on the server** (skips migrations — only safe if the old version's schema still matches the database, which it does unless the failed deploy's migrations changed it):
 
 ```bash
 cd /opt/dtuno
@@ -217,6 +220,6 @@ grep APP_IMAGE_TAG .env                                      # which version is 
 ```
 
 - **Workflow fails at "Run deploy script"** → SSH problem. Check `DEPLOY_HOST`/`DEPLOY_USER` secrets and that the public key is in `/home/deploy/.ssh/authorized_keys`.
-- **Fails at image pull on server** → private image + not logged in on the server → do Part 2.4.
-- **Fails at the migration step** → `db:migrate` prompted interactively over SSH; make the migration script non-interactive.
+- **Fails at image pull on server** → private image + not logged in on the server → the workflow pipes a short-lived GITHUB_TOKEN into `docker login ghcr.io` on the server automatically; if this keeps failing, check the package visibility.
+- **Fails at a migration step in CI** → `db:migrate` prompted or the SSH tunnel dropped. The deploy never started, so the old version is still serving — fix and rerun the workflow.
 - **Workflow runs but app is 404 / wrong version** → `grep APP_IMAGE_TAG .env` to confirm which tag actually went out; the workflow deploys exactly the tag you typed, typos included.

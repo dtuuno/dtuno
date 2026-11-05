@@ -21,18 +21,18 @@
     "db:migrate": "prisma contract emit && prisma migration plan && prisma db migrate"
   },
   "dependencies": {
-    "@prisma/cli-engine": "0.6.3",
     "@prisma/orm-postgres": "8.0.0-rc.16",
     "dotenv": "^18.0.3",
     "next": "^16.4.0",
     "next-auth": "^5.0.0-beta.32",
-    "prisma": "^8.0.0-rc.21",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@prisma/cli-engine": "0.6.3",
+    "prisma": "^8.0.0-rc.21",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

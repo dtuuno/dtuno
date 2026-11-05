@@ -9,7 +9,10 @@ WORKDIR /app
 RUN npm install --global npm@${NPM_VERSION}
 
 COPY dtuno/package.json dtuno/package-lock.json ./
-RUN npm ci --omit=dev
+# npm auto-installs @prisma/cli-engine as a peer of `prisma` even with
+# --omit=dev. Nothing imports it at runtime (migrations run from CI), so
+# remove it — otherwise the runner image ships the whole Prisma CLI.
+RUN npm ci --omit=dev && rm -rf node_modules/@prisma/cli-engine
 
 # ---- build: install all deps and build the app ----
 FROM node:22-alpine AS builder
@@ -43,12 +46,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/server.mjs ./server.mjs
 
-# Prisma CLI config, schema and migrations, baked into the image so
-# `npm run db:migrate` can run in a one-off container from this same image
-# (deploy.sh does this before swapping containers).
-COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
-COPY --from=builder --chown=nextjs:nodejs /app/src/prisma ./src/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/migrations ./migrations
+# NOTE: nothing Prisma-related is baked into this image. The CI pipeline runs
+# DB migrations from the GitHub runner against the production database over
+# an SSH tunnel before deploy.sh swaps the containers — see the deploy job
+# in .github/workflows/cd.yml.
 
 USER nextjs
 
