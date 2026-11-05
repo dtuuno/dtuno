@@ -123,6 +123,12 @@ jobs:
           cache: npm
           cache-dependency-path: dtuno/package-lock.json
 
+      - name: Set up the locked npm version
+        working-directory: dtuno
+        run: |
+          NPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          npm install --global "npm@$NPM_VERSION"
+
       # Migrations MUST run on the exact toolchain the project pins, not a
       # fresh resolution of semver ranges: the Prisma v8 RCs drift across
       # releases and a mixed `npm install prisma@^...` set fails with
