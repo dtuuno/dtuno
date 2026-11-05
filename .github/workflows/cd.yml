@@ -120,18 +120,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: dtuno/package-lock.json
 
-      - name: Install migration tooling
+      # Migrations MUST run on the exact toolchain the project pins, not a
+      # fresh resolution of semver ranges: the Prisma v8 RCs drift across
+      # releases and a mixed `npm install prisma@^...` set fails with
+      # CONTRACT.PACK_CONTRIBUTION_INVALID from @prisma/orm-family-sql.
+      # `npm ci` installs exactly what package-lock.json pins, reproducing
+      # the dev environment bit-for-bit.
+      - name: Install project dependencies
         working-directory: dtuno
-        run: |
-          set -euo pipefail
-          PKGS="$(node -e "
-            const d={...require('./package.json').dependencies,
-                     ...require('./package.json').devDependencies};
-            ['@prisma/cli-engine','prisma','@prisma/orm-postgres','dotenv','tsx']
-              .forEach(n => process.stdout.write(n + '@' + d[n] + ' '))")"
-          npm install --no-save --no-fund --no-audit $PKGS
-          npx prisma --version
+        run: npm ci --no-fund --no-audit
 
       # The server does NOT have a git checkout reused across deploys — only
       # this script and docker-compose.prod.yml, kept in sync from the tag
