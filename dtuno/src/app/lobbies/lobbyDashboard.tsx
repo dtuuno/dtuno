@@ -1,12 +1,14 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import type { LobbyEntity } from "@/src/backend/model/lobbyEntity";
+import { useAppState } from "../state/appState";
 
 type View = "home" | "browse" | "room";
-type Action = "create" | "join" | "leave" | "delete" | "refresh";
+type Action = "create" | "join" | "leave" | "delete" | "refresh" | "start";
 type ApiError = {
     error?: {
         code?: string;
@@ -106,43 +108,75 @@ export default function LobbyDashboard({
     username: string;
     userId: string;
 }) {
-    const [view, setView] = useState<View>("home");
-    const [lobby, setLobby] = useState<LobbyEntity | null>(null);
-    const [lobbies, setLobbies] = useState<LobbyEntity[]>([]);
+    const pathname = usePathname();
+    const router = useRouter();
+    const { state, dispatch } = useAppState();
+    const { lobby, lobbies } = state;
+    const view: View = pathname === "/lobbies"
+        ? "browse"
+        : pathname.startsWith("/lobbies/")
+            ? "room"
+            : "home";
+    const routeLobbyId = view === "room" ? pathname.split("/")[2] : undefined;
     const [action, setAction] = useState<Action | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [syncStatus, setSyncStatus] = useState<"connecting" | "current" | "reconnecting">("connecting");
     const [newLobbyName, setNewLobbyName] = useState("");
-    const currentLobbyId = lobby?.id;
+    const currentLobbyId = routeLobbyId ?? lobby?.id;
+
+    function setView(nextView: View, lobbyId?: string, replace = false) {
+        const selectedLobbyId = lobbyId ?? lobby?.id ?? routeLobbyId;
+        const target = nextView === "browse"
+            ? "/lobbies"
+            : nextView === "room" && selectedLobbyId
+                ? `/lobbies/${encodeURIComponent(selectedLobbyId)}`
+                : "/";
+
+        if (replace) {
+            router.replace(target);
+        } else {
+            router.push(target);
+        }
+    }
 
     const loadAvailableLobbies = useCallback(async () => {
         const result = await requestJson<{ lobbies: LobbyEntity[] }>("/api/lobbies", {
             cache: "no-store",
         });
-        setLobbies(result.lobbies);
-    }, []);
+        dispatch({ type: "lobbies/set", lobbies: result.lobbies });
+    }, [dispatch]);
 
     useEffect(() => {
         let active = true;
-        requestJson<{ lobby: LobbyEntity | null }>("/api/lobbies/me", { cache: "no-store" })
-            .then(({ lobby: currentLobby }) => {
+        const lobbyRequest = routeLobbyId
+            ? requestJson<{ lobby: LobbyEntity }>(
+                `/api/lobbies/${encodeURIComponent(routeLobbyId)}`,
+                { cache: "no-store" },
+            ).then(({ lobby: currentLobby }) => currentLobby)
+            : requestJson<{ lobby: LobbyEntity | null }>("/api/lobbies/me", { cache: "no-store" })
+                .then(({ lobby: currentLobby }) => currentLobby);
+
+        lobbyRequest
+            .then((currentLobby) => {
                 if (active) {
-                    setLobby(currentLobby);
-                    setView(currentLobby ? "room" : "home");
+                    dispatch({ type: "lobby/set", lobby: currentLobby });
                     setLoading(false);
                 }
             })
             .catch((loadError: unknown) => {
                 if (active) {
                     setError(formatError(loadError));
+                    if (routeLobbyId && loadError instanceof LobbyRequestError && loadError.status === 404) {
+                        router.replace("/lobbies");
+                    }
                     setLoading(false);
                 }
             });
         return () => {
             active = false;
         };
-    }, [userId]);
+    }, [dispatch, routeLobbyId, router]);
 
     useEffect(() => {
         if (loading || (view !== "room" && view !== "browse")) {
@@ -170,7 +204,7 @@ export default function LobbyDashboard({
                         cache: "no-store",
                     });
                     if (active) {
-                        setLobbies(result.lobbies);
+                        dispatch({ type: "lobbies/set", lobbies: result.lobbies });
                     }
                 } else if (currentLobbyId) {
                     try {
@@ -179,7 +213,16 @@ export default function LobbyDashboard({
                             { cache: "no-store" },
                         );
                         if (active) {
-                            setLobby(result.lobby);
+                            dispatch({ type: "lobby/set", lobby: result.lobby });
+                        }
+
+                        const gameResult = await requestJson<{ game: unknown | null }>(
+                            `/api/lobbies/${encodeURIComponent(currentLobbyId)}/game`,
+                            { cache: "no-store" },
+                        );
+                        if (active && gameResult.game) {
+                            router.replace(`/game/${encodeURIComponent(currentLobbyId)}`);
+                            return;
                         }
                     } catch (requestError) {
                         if (!(requestError instanceof LobbyRequestError) || requestError.status !== 404) {
@@ -191,8 +234,12 @@ export default function LobbyDashboard({
                             { cache: "no-store" },
                         );
                         if (active) {
-                            setLobby(result.lobby);
-                            setView(result.lobby ? "room" : "home");
+                            dispatch({ type: "lobby/set", lobby: result.lobby });
+                            router.replace(
+                                result.lobby
+                                    ? `/lobbies/${encodeURIComponent(result.lobby.id)}`
+                                    : "/",
+                            );
                             if (!result.lobby) {
                                 setError("This lobby is no longer available.");
                             }
@@ -264,7 +311,7 @@ export default function LobbyDashboard({
             }
             socket.disconnect();
         };
-    }, [currentLobbyId, loading, view]);
+    }, [currentLobbyId, dispatch, loading, router, view]);
 
     async function runAction(nextAction: Action, task: () => Promise<void>) {
         setAction(nextAction);
@@ -276,6 +323,12 @@ export default function LobbyDashboard({
         } finally {
             setAction(null);
         }
+    }
+
+    async function handleSignOut() {
+        await signOut({ redirect: false });
+        dispatch({ type: "app/reset" });
+        router.replace("/");
     }
 
     function openLobbyBrowser() {
@@ -292,8 +345,19 @@ export default function LobbyDashboard({
                 body: JSON.stringify({ name: newLobbyName }),
             });
             setNewLobbyName("");
-            setLobby(result.lobby);
-            setView("room");
+            dispatch({ type: "lobby/set", lobby: result.lobby });
+            setView("room", result.lobby.id);
+        });
+    }
+
+    function startGame() {
+        if (!lobby) return;
+        void runAction("start", async () => {
+            await requestJson<{ game: unknown }>(
+                `/api/lobbies/${encodeURIComponent(lobby.id)}/game`,
+                { method: "POST", body: JSON.stringify({ action: "start" }) },
+            );
+            router.push(`/game/${encodeURIComponent(lobby.id)}`);
         });
     }
 
@@ -303,8 +367,8 @@ export default function LobbyDashboard({
                 `/api/lobbies/${encodeURIComponent(lobbyId)}/members`,
                 { method: "POST" },
             );
-            setLobby(result.lobby);
-            setView("room");
+            dispatch({ type: "lobby/set", lobby: result.lobby });
+            setView("room", result.lobby.id);
         });
     }
 
@@ -315,8 +379,8 @@ export default function LobbyDashboard({
                 `/api/lobbies/${encodeURIComponent(lobby.id)}/members/me`,
                 { method: "DELETE" },
             );
-            setLobby(null);
-            setView("home");
+            dispatch({ type: "lobby/set", lobby: null });
+            setView("home", undefined, true);
         });
     }
 
@@ -337,8 +401,8 @@ export default function LobbyDashboard({
             await requestJson<void>(`/api/lobbies/${encodeURIComponent(lobby.id)}`, {
                 method: "DELETE",
             });
-            setLobby(null);
-            setView("home");
+            dispatch({ type: "lobby/set", lobby: null });
+            setView("home", undefined, true);
         });
     }
 
@@ -382,7 +446,7 @@ export default function LobbyDashboard({
                     </span>
                     <button
                         type="button"
-                        onClick={() => signOut({ callbackUrl: "/" })}
+                        onClick={() => void handleSignOut()}
                         className="rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-white/25 hover:bg-white/5 hover:text-white"
                     >
                         Sign out
@@ -413,7 +477,7 @@ export default function LobbyDashboard({
                         {error.includes("session has expired") && (
                             <button
                                 type="button"
-                                onClick={() => signOut({ callbackUrl: "/" })}
+                                onClick={() => void handleSignOut()}
                                 className="shrink-0 font-bold underline underline-offset-4"
                             >
                                 Sign in
@@ -492,14 +556,17 @@ export default function LobbyDashboard({
                                     </p>
                                     <button
                                         type="button"
-                                        disabled
-                                        title="Starting a game is not available yet"
-                                        className="mt-4 w-full cursor-not-allowed rounded-xl bg-gradient-to-r from-rose-700/50 to-red-700/50 px-4 py-3 text-sm font-black text-white/60"
+                                        onClick={startGame}
+                                        disabled={isBusy || lobby.memberCount < 2 || lobby.owner.id !== userId}
+                                        title={lobby.memberCount < 2 ? "At least two players are required" : undefined}
+                                        className="mt-4 w-full rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-4 py-3 text-sm font-black text-white transition hover:from-rose-500 hover:to-red-500 disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-white/50"
                                     >
-                                        Start game
+                                        {action === "start" ? "Starting…" : lobby.owner.id === userId ? "Start game" : "Waiting for host"}
                                     </button>
                                     <p className="mt-3 text-xs leading-5 text-slate-500">
-                                        Starting a game is not available yet.
+                                        {lobby.memberCount < 2
+                                            ? "Invite at least one more player. Games support 2–4 players."
+                                            : "The lobby host can start a game with the players currently here."}
                                     </p>
                                 </div>
                                 <div className="mt-6 grid gap-2">

@@ -1,13 +1,11 @@
 "use client";
 
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type SessionData = {
-    user?: { id?: string; username?: string };
-} | null;
-
-export default function LoginForm({ session }: { session: SessionData }) {
+export default function LoginForm() {
+    const router = useRouter();
     const [isRegister, setIsRegister] = useState(false);
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -53,39 +51,10 @@ export default function LoginForm({ session }: { session: SessionData }) {
                 return;
             }
 
-            window.location.reload();
+            router.replace("/lobbies");
         } finally {
             setLoading(false);
         }
-    }
-
-    if (session?.user) {
-        return (
-            <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-                <h1 className="text-2xl font-bold text-center">Signed in</h1>
-                <p className="text-center text-zinc-600 dark:text-zinc-400">
-                    {session.user.username}
-                </p>
-                <dl className="space-y-2 rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-800/50">
-                    <div>
-                        <dt className="font-medium text-zinc-500 dark:text-zinc-400">User ID</dt>
-                        <dd className="break-all font-mono">{session.user.id}</dd>
-                    </div>
-                    <div>
-                        <dt className="font-medium text-zinc-500 dark:text-zinc-400">Session</dt>
-                        <dd className="break-all font-mono text-xs">
-                            JWT session cookie issued by the server (encrypted, httpOnly).
-                        </dd>
-                    </div>
-                </dl>
-                <button
-                    onClick={() => signOut({ callbackUrl: "/" })}
-                    className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-                >
-                    Sign out
-                </button>
-            </div>
-        );
     }
 
     return (

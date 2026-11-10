@@ -7,7 +7,7 @@ import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime
 
 export const runtime = "nodejs";
 
-const { lobbyService } = DependencyContainer.getInstance();
+const { lobbyService, unoGameService } = DependencyContainer.getInstance();
 
 type LobbyRouteContext = {
     params: Promise<{ lobbyId: string }>;
@@ -22,6 +22,7 @@ export async function DELETE(_request: Request, context: LobbyRouteContext) {
         }
 
         await lobbyService.leaveLobby(lobbyId, userId);
+        unoGameService.clearGame(lobbyId);
         notifyLobbyChanges();
         return new Response(null, { status: 204 });
     });

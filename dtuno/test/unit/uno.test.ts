@@ -1,9 +1,11 @@
 import {describe, expect, it, vi} from "vitest";
 import {
     canDrawCards,
+    changeColor,
     callUno,
     createGame,
     drawCard,
+    drawUntilPlayable,
     endTurn,
     isCardLegal,
     isPlayersTurn,
@@ -145,6 +147,19 @@ describe("Uno rules", () => {
         vi.restoreAllMocks();
     });
 
+    it("keeps drawing until the drawn card is playable", () => {
+        const topCard = new Card(Color.Red, CardType.Number, 5);
+        const unplayable = new Card(Color.Blue, CardType.Number, 7);
+        const playable = new Card(Color.Red, CardType.Number, 2);
+        const game = gameWithCards([topCard], []);
+        game.deck.cards = [playable, unplayable];
+
+        drawUntilPlayable(game, game.players[0]);
+
+        expect(game.players[0].cardPile.cards).toEqual([unplayable, playable]);
+        expect(game.currentPlayerIndex).toBe(0);
+    });
+
     it("plays cards and applies draw, reverse, skip, and two-player reverse rules", () => {
         const topCard = new Card(Color.Blue, CardType.Draw, 2);
         const drawTwo = new Card(Color.Red, CardType.Draw, 2);
@@ -235,6 +250,15 @@ describe("Uno rules", () => {
 
         game.players[0].cardPile.cards.push(new Card(Color.Red, CardType.Number, 2));
         expect(canDrawCards(game, game.players[0])).toBe(false);
+    });
+
+    it("changes the active wild card color", () => {
+        const wild = new Card(Color.Black, CardType.Draw, 4);
+        const game = gameWithCards([wild]);
+
+        expect(changeColor(game, game.players[0], Color.Green)).toBe(true);
+        expect(wild.color).toBe(Color.Green);
+        expect(changeColor(game, game.players[0], Color.Red)).toBe(false);
     });
 });
 
