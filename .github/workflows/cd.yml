@@ -66,6 +66,17 @@ jobs:
       - name: Lowercase image name (ghcr.io requires lowercase)
         run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
+      # Automatic deploys (push tag runs) may only fire for tags that point to
+      # a commit on main. Manual workflow_dispatch runs are exempt — that's the
+      # hotfix/rollback path and may target any tag or SHA on purpose.
+      # Fails the run here, BEFORE an off-main-tag image is ever built/pushed.
+      - name: Verify tag is on main (automatic deploys only)
+        if: github.event_name == 'push'
+        run: |
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "Deploy aborted: tag does not point to a commit on main"; exit 1; }
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
