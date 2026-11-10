@@ -39,12 +39,13 @@ jobs:
       packages: write # required to push to ghcr.io
     outputs:
       image_tag: ${{ steps.tag.outputs.tag }}
+      on_main: ${{ steps.on_main.outputs.on_main }}
     steps:
       - name: Checkout (at the requested ref)
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
-          # Full history: the "Verify tag is on main" step needs real ancestry.
+          # Full history: the "Check whether tag is on main" step needs real ancestry.
           # A shallow clone breaks `git merge-base --is-ancestor`.
           fetch-depth: 0
 
@@ -69,13 +70,19 @@ jobs:
       # Automatic deploys (push tag runs) may only fire for tags that point to
       # a commit on main. Manual workflow_dispatch runs are exempt — that's the
       # hotfix/rollback path and may target any tag or SHA on purpose.
-      # Fails the run here, BEFORE an off-main-tag image is ever built/pushed.
-      - name: Verify tag is on main (automatic deploys only)
+      # Recorded as an output (instead of failing here) so that an off-main
+      # tag only skips the deploy job rather than failing the whole pipeline.
+      - name: Check whether tag is on main (automatic deploys only)
+        id: on_main
         if: github.event_name == 'push'
         run: |
           git fetch --quiet origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
-            || { echo "Deploy aborted: tag does not point to a commit on main"; exit 1; }
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "on_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on_main=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tag is not on main; deploy will be skipped."
+          fi
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -105,10 +112,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: build # only deploys if the image built successfully
     # Production deploys only for release tags pushed to main (or a manual
-    # dispatch). PR builds never touch production.
+    # dispatch). PR builds never touch production, and tags that are not on
+    # main build but skip the deploy instead of failing the run.
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref_type == 'tag')
+      (github.event_name == 'push' &&
+       github.ref_type == 'tag' &&
+       needs.build.outputs.on_main == 'true')
     environment: production # gives deploy history + optional approval gate
     permissions:
       contents: read
