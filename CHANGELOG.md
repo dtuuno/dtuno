@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/dtuuno/dtuno/compare/v0.1.0...v0.2.0) (2026-11-12)
+
+
+### Features
+
+* dot ([f941ef6](https://github.com/dtuuno/dtuno/commit/f941ef680aa5367f279b34b8cc8e3164c60b799d))
+
 ## [0.1.0](https://github.com/dtuuno/dtuno/compare/v0.0.1...v0.1.0) (2026-11-05)
 
 
