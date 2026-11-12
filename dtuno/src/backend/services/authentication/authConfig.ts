@@ -26,6 +26,9 @@ export function createAuthConfig(
     authenticationService: AuthenticationServiceInterface,
 ): NextAuthConfig {
     return {
+        // The app runs behind Docker/proxies where the Host header is not
+        // automatically trusted (Auth.js only auto-trusts it in dev).
+        trustHost: true,
         session: { strategy: "jwt" },
         providers: [
             Credentials({
