@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.3](https://github.com/dtuuno/dtuno/compare/v0.2.2...v0.2.3) (2026-11-12)
+
+
+### Bug Fixes
+
+* allow 130.225.170.80 as a dev origin ([df2ca2c](https://github.com/dtuuno/dtuno/commit/df2ca2cdfac16388b780043a6081b91b7c11d4e0))
+* deploy keeps only the 5 newest old images on the server ([a2569a4](https://github.com/dtuuno/dtuno/commit/a2569a49e80410793bdd4d5ba316ea4c8c797a65))
+* end turn button now gets bigger when it is your turn and flashes ([4cc1686](https://github.com/dtuuno/dtuno/commit/4cc168695e6372136b53af5c1712b04c2e3c3b45))
+* game no longer starts with a wild card on the discard pile ([4a585b3](https://github.com/dtuuno/dtuno/commit/4a585b37556f02305f297f001752671dd652de14))
+* opponents are now seated in turn order ([d1638f9](https://github.com/dtuuno/dtuno/commit/d1638f9e71b94f7f03c0a46239d2a55bc8cd7e33))
+* wild and +4 cards now show their chosen color ([3529747](https://github.com/dtuuno/dtuno/commit/352974791e93858cce736a7c2d314c15ff3e04a6))
+* wild cards reset to black when the deck is reshuffled ([2e918c3](https://github.com/dtuuno/dtuno/commit/2e918c33f0e578f3f9ff8d17f83ed61553c6ebc4))
+* your turn pop-up is now bigger and flashier ([415533a](https://github.com/dtuuno/dtuno/commit/415533a4b42d24c30ff64129caf70a7c52b56990))
+
 ## [0.2.2](https://github.com/dtuuno/dtuno/compare/v0.2.1...v0.2.2) (2026-11-12)
 
 
