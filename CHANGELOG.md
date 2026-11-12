@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/dtuuno/dtuno/compare/v0.2.0...v0.2.1) (2026-11-12)
+
+
+### Bug Fixes
+
+* Update next.config.ts ([c7c1897](https://github.com/dtuuno/dtuno/commit/c7c1897bb1a397616e3ca251c57f4c7c17561de4))
+* Update next.config.ts ([7ca4d80](https://github.com/dtuuno/dtuno/commit/7ca4d80b129061dfde992c911ff977e9c10059cc))
+
 ## [0.2.0](https://github.com/dtuuno/dtuno/compare/v0.1.0...v0.2.0) (2026-11-12)
 
 
