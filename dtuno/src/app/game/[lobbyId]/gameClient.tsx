@@ -56,20 +56,58 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 	const previousGameRef = useRef<GameView | null>(null);
 	const animationIdRef = useRef(0);
 
+	const applyGame = useCallback((nextGame: GameView | null) => {
+		const previousGame = previousGameRef.current;
+		previousGameRef.current = nextGame;
+
+		if (previousGame && nextGame) {
+			const animationId = ++animationIdRef.current;
+			const previousCardCounts = new Map<string, number>();
+			for (const card of previousGame.hand) {
+				previousCardCounts.set(card.asset, (previousCardCounts.get(card.asset) ?? 0) + 1);
+			}
+
+			const seenCardCounts = new Map<string, number>();
+			const newlyDealtKeys: string[] = [];
+			nextGame.hand.forEach((card, index) => {
+				const seenCount = (seenCardCounts.get(card.asset) ?? 0) + 1;
+				seenCardCounts.set(card.asset, seenCount);
+				if (seenCount > (previousCardCounts.get(card.asset) ?? 0)) {
+					newlyDealtKeys.push(`${card.asset}-${index}`);
+				}
+			});
+			if (newlyDealtKeys.length > 0) setDealtCardKeys(newlyDealtKeys);
+
+			if (nextGame.discardCount > previousGame.discardCount) setDiscardAnimationId(animationId);
+
+			const previousPlayers = new Map(previousGame.players.map((player) => [player.id, player]));
+			const newlyDrawingOpponents = nextGame.players
+				.filter((player) => !player.isYou && player.cardCount > (previousPlayers.get(player.id)?.cardCount ?? player.cardCount))
+				.map((player) => player.id);
+			if (newlyDrawingOpponents.length > 0) setDrawingOpponentIds(newlyDrawingOpponents);
+			if (nextGame.deckCount < previousGame.deckCount || newlyDealtKeys.length > 0 || newlyDrawingOpponents.length > 0) {
+				setDrawAnimationId(animationId);
+			}
+		}
+
+		dispatch({ type: "game/set", game: nextGame });
+	}, [dispatch]);
+
 	const refreshGame = useCallback(async () => {
 		const result = await requestJson<{ game: GameView | null }>(
 			`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 		);
 		if (!result.game) {
-			dispatch({ type: "game/set", game: null });
+			applyGame(null);
 			router.replace("/");
 			return;
 		}
-		dispatch({ type: "game/set", game: result.game });
-	}, [dispatch, lobbyId, router]);
+		applyGame(result.game);
+	}, [applyGame, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
+		previousGameRef.current = null;
 		dispatch({ type: "game/set", game: null });
 		async function loadGame() {
 			try {
@@ -77,11 +115,11 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 					`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 				);
 				if (!result.game) {
-					dispatch({ type: "game/set", game: null });
+					applyGame(null);
 					router.replace("/");
 					return;
 				}
-				if (active) dispatch({ type: "game/set", game: result.game });
+				if (active) applyGame(result.game);
 			} catch (loadError: unknown) {
 				if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load this game.");
 			} finally {
@@ -90,7 +128,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		}
 		void loadGame();
 		return () => { active = false; };
-	}, [dispatch, lobbyId, router]);
+	}, [applyGame, dispatch, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
@@ -119,45 +157,6 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		};
 	}, [refreshGame]);
 
-	useEffect(() => {
-		if (!game) {
-			previousGameRef.current = null;
-			return;
-		}
-
-		const previousGame = previousGameRef.current;
-		previousGameRef.current = game;
-		if (!previousGame) return;
-
-		const animationId = ++animationIdRef.current;
-		const previousCardCounts = new Map<string, number>();
-		for (const card of previousGame.hand) {
-			previousCardCounts.set(card.asset, (previousCardCounts.get(card.asset) ?? 0) + 1);
-		}
-
-		const seenCardCounts = new Map<string, number>();
-		const newlyDealtKeys: string[] = [];
-		game.hand.forEach((card, index) => {
-			const seenCount = (seenCardCounts.get(card.asset) ?? 0) + 1;
-			seenCardCounts.set(card.asset, seenCount);
-			if (seenCount > (previousCardCounts.get(card.asset) ?? 0)) {
-				newlyDealtKeys.push(`${card.asset}-${index}`);
-			}
-		});
-		if (newlyDealtKeys.length > 0) setDealtCardKeys(newlyDealtKeys);
-
-		if (game.discardCount > previousGame.discardCount) setDiscardAnimationId(animationId);
-
-		const previousPlayers = new Map(previousGame.players.map((player) => [player.id, player]));
-		const newlyDrawingOpponents = game.players
-			.filter((player) => !player.isYou && player.cardCount > (previousPlayers.get(player.id)?.cardCount ?? player.cardCount))
-			.map((player) => player.id);
-		if (newlyDrawingOpponents.length > 0) setDrawingOpponentIds(newlyDrawingOpponents);
-		if (game.deckCount < previousGame.deckCount || newlyDealtKeys.length > 0 || newlyDrawingOpponents.length > 0) {
-			setDrawAnimationId(animationId);
-		}
-	}, [game]);
-
 	async function runAction(action: string, extra?: { cardIndex?: number; color?: string }) {
 		setBusy(true);
 		setError("");
@@ -167,7 +166,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/game/actions`,
 				{ method: "POST", body: JSON.stringify({ action, ...extra }) },
 			);
-			dispatch({ type: "game/set", game: result.game });
+			applyGame(result.game);
 		} catch (actionError) {
 			setError(actionError instanceof Error ? actionError.message : "The move could not be completed.");
 			void refreshGame().catch(() => undefined);
@@ -183,7 +182,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/members/me`,
 				{ method: "DELETE" },
 			);
-			dispatch({ type: "game/set", game: null });
+			applyGame(null);
 			dispatch({ type: "lobby/set", lobby: null });
 			router.replace("/");
 		} catch (leaveError) {
