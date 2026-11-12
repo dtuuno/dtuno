@@ -1,4 +1,5 @@
-# UNO
+# unoOnlineDevOps
+Uno rewrite for DevOps course.
 
 This is a multiplayer UNO web app built by our group for DTU's Complex Systems and DevOps course. Players can register, create or join a lobby, and play together in real time.
 

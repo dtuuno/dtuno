@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import { useAppState, type CardView, type GameView } from "../../state/appState";
@@ -49,21 +49,65 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const [error, setError] = useState("");
+	const [dealtCardKeys, setDealtCardKeys] = useState<string[]>([]);
+	const [drawAnimationId, setDrawAnimationId] = useState<number | null>(null);
+	const [discardAnimationId, setDiscardAnimationId] = useState<number | null>(null);
+	const [drawingOpponentIds, setDrawingOpponentIds] = useState<string[]>([]);
+	const previousGameRef = useRef<GameView | null>(null);
+	const animationIdRef = useRef(0);
+
+	const applyGame = useCallback((nextGame: GameView | null) => {
+		const previousGame = previousGameRef.current;
+		previousGameRef.current = nextGame;
+
+		if (previousGame && nextGame) {
+			const animationId = ++animationIdRef.current;
+			const previousCardCounts = new Map<string, number>();
+			for (const card of previousGame.hand) {
+				previousCardCounts.set(card.asset, (previousCardCounts.get(card.asset) ?? 0) + 1);
+			}
+
+			const seenCardCounts = new Map<string, number>();
+			const newlyDealtKeys: string[] = [];
+			nextGame.hand.forEach((card, index) => {
+				const seenCount = (seenCardCounts.get(card.asset) ?? 0) + 1;
+				seenCardCounts.set(card.asset, seenCount);
+				if (seenCount > (previousCardCounts.get(card.asset) ?? 0)) {
+					newlyDealtKeys.push(`${card.asset}-${index}`);
+				}
+			});
+			if (newlyDealtKeys.length > 0) setDealtCardKeys(newlyDealtKeys);
+
+			if (nextGame.discardCount > previousGame.discardCount) setDiscardAnimationId(animationId);
+
+			const previousPlayers = new Map(previousGame.players.map((player) => [player.id, player]));
+			const newlyDrawingOpponents = nextGame.players
+				.filter((player) => !player.isYou && player.cardCount > (previousPlayers.get(player.id)?.cardCount ?? player.cardCount))
+				.map((player) => player.id);
+			if (newlyDrawingOpponents.length > 0) setDrawingOpponentIds(newlyDrawingOpponents);
+			if (nextGame.deckCount < previousGame.deckCount || newlyDealtKeys.length > 0 || newlyDrawingOpponents.length > 0) {
+				setDrawAnimationId(animationId);
+			}
+		}
+
+		dispatch({ type: "game/set", game: nextGame });
+	}, [dispatch]);
 
 	const refreshGame = useCallback(async () => {
 		const result = await requestJson<{ game: GameView | null }>(
 			`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 		);
 		if (!result.game) {
-			dispatch({ type: "game/set", game: null });
+			applyGame(null);
 			router.replace("/");
 			return;
 		}
-		dispatch({ type: "game/set", game: result.game });
-	}, [dispatch, lobbyId, router]);
+		applyGame(result.game);
+	}, [applyGame, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
+		previousGameRef.current = null;
 		dispatch({ type: "game/set", game: null });
 		async function loadGame() {
 			try {
@@ -71,11 +115,11 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 					`/api/lobbies/${encodeURIComponent(lobbyId)}/game`,
 				);
 				if (!result.game) {
-					dispatch({ type: "game/set", game: null });
+					applyGame(null);
 					router.replace("/");
 					return;
 				}
-				if (active) dispatch({ type: "game/set", game: result.game });
+				if (active) applyGame(result.game);
 			} catch (loadError: unknown) {
 				if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load this game.");
 			} finally {
@@ -84,7 +128,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		}
 		void loadGame();
 		return () => { active = false; };
-	}, [dispatch, lobbyId, router]);
+	}, [applyGame, dispatch, lobbyId, router]);
 
 	useEffect(() => {
 		let active = true;
@@ -122,7 +166,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/game/actions`,
 				{ method: "POST", body: JSON.stringify({ action, ...extra }) },
 			);
-			dispatch({ type: "game/set", game: result.game });
+			applyGame(result.game);
 		} catch (actionError) {
 			setError(actionError instanceof Error ? actionError.message : "The move could not be completed.");
 			void refreshGame().catch(() => undefined);
@@ -138,7 +182,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 				`/api/lobbies/${encodeURIComponent(lobbyId)}/members/me`,
 				{ method: "DELETE" },
 			);
-			dispatch({ type: "game/set", game: null });
+			applyGame(null);
 			dispatch({ type: "lobby/set", lobby: null });
 			router.replace("/");
 		} catch (leaveError) {
@@ -177,9 +221,13 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 	const stageMessage = winner
 		? `${winner.name} wins the game!`
 		: game.isYourTurn
-			? game.cardsToBeDrawn > 0
-				? `Play a matching draw card or take ${game.cardsToBeDrawn} cards`
-				: "Your turn · play a card or draw one"
+			? game.canChangeColor
+				? "Choose a color"
+				: game.canEndTurn
+					? game.canCallUno ? "Call UNO, then end your turn" : "End your turn"
+					: game.cardsToBeDrawn > 0
+						? `Play a matching card or take ${game.cardsToBeDrawn} cards`
+						: "Play a card or draw one"
 			: `${currentPlayer?.name ?? "Another player"} is playing`;
 
 	return (
@@ -206,7 +254,12 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 						</div>
 						<div className="opponent__details">
 							<span className="opponent__name">{player.name}</span>
-							<span className="opponent__count">{player.cardCount} cards</span>
+							<span
+								className={`opponent__count${drawingOpponentIds.includes(player.id) ? " opponent__count--drawing" : ""}`}
+								onAnimationEnd={() => setDrawingOpponentIds((ids) => ids.filter((id) => id !== player.id))}
+							>
+								{player.cardCount} cards
+							</span>
 						</div>
 						<div className="opponent__hand" aria-hidden="true">
 							{Array.from({ length: Math.min(player.cardCount, 5) }, (_, cardIndex) => (
@@ -217,26 +270,46 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 					</div>
 				))}
 
-				<div className="turn-indicator" aria-live="polite">
+				<div className={`turn-indicator${game.isYourTurn ? " turn-indicator--your-turn" : ""}`} aria-live="polite">
 					<span className="turn-indicator__dot" />
-					{stageMessage}
+					{game.isYourTurn ? (
+						<span className="turn-indicator__copy">
+							<strong>YOUR TURN</strong>
+							<span>{stageMessage}</span>
+						</span>
+					) : stageMessage}
 				</div>
 
 				<div className="table-center">
 					<button
 						type="button"
-						className="draw-pile"
+						className={`draw-pile${drawAnimationId !== null ? " is-drawing" : ""}`}
 						disabled={!game.canDraw || busy || Boolean(winner)}
 						onClick={() => void runAction("draw")}
 						aria-label={game.cardsToBeDrawn > 0 ? `Accept ${game.cardsToBeDrawn} card penalty` : "Draw a card"}
 					>
 						<span className="pile-shadow pile-shadow--one"><CardBack /></span>
 						<span className="pile-shadow pile-shadow--two"><CardBack /></span>
-						<span className="pile-card"><CardBack /></span>
+						<span
+							key={drawAnimationId ?? "idle"}
+							className="pile-card"
+							onAnimationEnd={() => setDrawAnimationId((id) => id === drawAnimationId ? null : id)}
+						>
+							<CardBack />
+						</span>
 						<span className="pile-caption">{game.deckCount} IN DECK</span>
 					</button>
-					<div className="discard-pile">
-						<Image src={`/uno/${game.topCard.asset}.png`} alt={`${cardLabel(game.topCard)} on top of the discard pile`} width={388} height={562} className="discard-card" priority />
+					<div className={`discard-pile${discardAnimationId !== null ? " is-playing" : ""}`}>
+						<Image
+							key={discardAnimationId ?? "idle"}
+							src={`/uno/${game.topCard.asset}.png`}
+							alt={`${cardLabel(game.topCard)} on top of the discard pile`}
+							width={388}
+							height={562}
+							className="discard-card"
+							priority
+							onAnimationEnd={() => setDiscardAnimationId((id) => id === discardAnimationId ? null : id)}
+						/>
 						<span className="pile-caption">DISCARD PILE</span>
 					</div>
 				</div>
@@ -265,33 +338,40 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 					: game.unoCallerId && <div className="uno-callout" role="status"><span>UNO!</span><small>{game.players.find((player) => player.id === game.unoCallerId)?.name}</small></div>}
 			</section>
 
-			<section className="player-area" aria-label="Your hand and controls">
+			<section className={`player-area${game.isYourTurn ? " player-area--your-turn" : ""}`} aria-label="Your hand and controls">
 				<div className="player-heading">
 					<div className="player-identity">
 						<div className="player-avatar player-avatar--you" aria-hidden="true">{game.players.find((player) => player.isYou)?.name.slice(0, 1).toUpperCase()}</div>
 						<div className="player-identity__copy">
 							<span className="player-identity__name">{game.players.find((player) => player.isYou)?.name} <span className="you-tag">YOU</span></span>
-							<span className="player-identity__status"><span /> {winner ? "Game finished" : game.isYourTurn ? "Playing now" : "Waiting"}</span>
+							<span className="player-identity__status"><span /> {winner ? "Game finished" : game.isYourTurn ? "Your turn" : "Waiting"}</span>
 						</div>
 					</div>
 					<div className="hand-count"><strong>{game.hand.length}</strong> cards</div>
 				</div>
 
 				<div className="hand-row" role="group" aria-label="Your cards">
-					{game.hand.map((card, index) => (
-						<button
-							type="button"
-							key={`${card.asset}-${index}`}
-							className={`hand-card hand-card--${card.color}${card.playable && game.isYourTurn ? " is-playable" : " is-unplayable"}`}
-							aria-label={`${cardLabel(card)}${card.playable ? ", playable" : ", not playable"}`}
-							aria-disabled={!card.playable || !game.isYourTurn || busy}
-							onClick={() => selectCard(index, card)}
-							disabled={!game.isYourTurn || busy}
-							style={{ "--card-order": index, "--card-rotation": `${(index - (game.hand.length - 1) / 2) * 1.5}deg` } as HandCardStyle}
-						>
-							<Image src={`/uno/${card.asset}.png`} alt={cardLabel(card)} width={388} height={562} draggable={false} />
-						</button>
-					))}
+					{game.hand.map((card, index) => {
+						const cardKey = `${card.asset}-${index}`;
+						const dealPosition = dealtCardKeys.indexOf(cardKey);
+						return (
+							<button
+								type="button"
+								key={cardKey}
+								className={`hand-card hand-card--${card.color}${card.playable && game.isYourTurn ? " is-playable" : " is-unplayable"}${dealPosition >= 0 ? " hand-card--dealing" : ""}`}
+								aria-label={`${cardLabel(card)}${card.playable ? ", playable" : ", not playable"}`}
+								aria-disabled={!card.playable || !game.isYourTurn || busy}
+								onClick={() => selectCard(index, card)}
+								onAnimationEnd={() => {
+									if (dealPosition >= 0) setDealtCardKeys((keys) => keys.filter((key) => key !== cardKey));
+								}}
+								disabled={!game.isYourTurn || busy}
+								style={{ "--card-order": index, "--card-rotation": `${(index - (game.hand.length - 1) / 2) * 1.5}deg`, animationDelay: dealPosition >= 0 ? `${dealPosition * 100}ms` : undefined } as HandCardStyle}
+							>
+								<Image src={`/uno/${card.asset}.png`} alt={cardLabel(card)} width={388} height={562} draggable={false} />
+							</button>
+						);
+					})}
 					{game.hand.length === 0 && <p className="empty-hand-label">No cards left</p>}
 				</div>
 
