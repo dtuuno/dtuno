@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.4](https://github.com/dtuuno/dtuno/compare/v0.2.3...v0.2.4) (2026-11-12)
+
+
+### Bug Fixes
+
+* block illegal number card plays ([7fb717f](https://github.com/dtuuno/dtuno/commit/7fb717f7591030b43d173f5ed5a7ac3a0164faf9))
+* block illegal number card plays ([3079dd1](https://github.com/dtuuno/dtuno/commit/3079dd123e0ca5b716af20a6edc396f967b52dff))
+
 ## [0.2.3](https://github.com/dtuuno/dtuno/compare/v0.2.2...v0.2.3) (2026-11-12)
 
 
