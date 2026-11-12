@@ -1,5 +1,5 @@
 # unoOnlineDevOps
-Uno rewrite for DevOps course
+Uno rewrite for DevOps course.
 
 ## Setup
 
