@@ -37,8 +37,9 @@ export function isCardLegal(
 		return true;
 	}
 
+	// A number only matches another number: +2, Skip, Reverse and wilds carry a value too (2, 0, 0/4).
 	if (card.cardType === CardType.Number) {
-		return topCard.value === card.value;
+		return topCard.cardType === CardType.Number && topCard.value === card.value;
 	}
 
 	return card.cardType === topCard.cardType && card.value === topCard.value;

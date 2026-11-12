@@ -140,6 +140,22 @@ describe("Uno rules", () => {
         expect(isCardLegal(blueNumberSeven, redNumberFive, true, 0)).toBe(false);
     });
 
+    it("only matches a number card's value against another number card", () => {
+        const redNumberTwo = new Card(Color.Red, CardType.Number, 2);
+        const redNumberZero = new Card(Color.Red, CardType.Number, 0);
+        const redNumberFour = new Card(Color.Red, CardType.Number, 4);
+        const blueDrawTwo = new Card(Color.Blue, CardType.Draw, 2);
+
+        expect(isCardLegal(redNumberTwo, blueDrawTwo, false, 0)).toBe(false);
+        expect(isCardLegal(new Card(Color.Blue, CardType.Number, 2), blueDrawTwo, false, 0)).toBe(true);
+        expect(isCardLegal(redNumberZero, new Card(Color.Blue, CardType.Skip, 0), false, 0)).toBe(false);
+        expect(isCardLegal(redNumberZero, new Card(Color.Blue, CardType.Reverse, 0), false, 0)).toBe(false);
+        // Played wilds whose player chose blue.
+        expect(isCardLegal(redNumberZero, new Card(Color.Blue, CardType.Draw, 0), false, 0)).toBe(false);
+        expect(isCardLegal(redNumberFour, new Card(Color.Blue, CardType.Draw, 4), false, 0)).toBe(false);
+        expect(isCardLegal(new Card(Color.Blue, CardType.Number, 4), new Card(Color.Blue, CardType.Draw, 4), false, 0)).toBe(true);
+    });
+
     it("draws from the deck and recycles the discard pile when empty", () => {
         const drawn = new Card(Color.Blue, CardType.Number, 2);
         const topCard = new Card(Color.Blue, CardType.Draw, 2);
