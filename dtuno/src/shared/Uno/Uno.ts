@@ -87,7 +87,12 @@ export function createGame(playerNames: string[]): UnoGame {
         }
     }
 
-	const firstCard = game.deck.cards.pop()!;
+	// Open on a colored card: a wild would leave no color to match, so it goes to the bottom of the deck.
+	let firstCard = game.deck.cards.pop()!;
+	while (isWildCard(firstCard)) {
+		game.deck.cards.unshift(firstCard);
+		firstCard = game.deck.cards.pop()!;
+	}
 	game.discardPile.cards.push(firstCard);
 
     return game;

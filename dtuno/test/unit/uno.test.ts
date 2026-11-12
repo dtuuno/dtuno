@@ -43,6 +43,16 @@ describe("Create Game", () => {
 
         expect(game.players.length).toBe(2);
     });
+    it("never starts the discard pile with a wild card", () => {
+        // A random value just below 1 leaves the deck unshuffled, so the wild cards are on top.
+        vi.spyOn(Math, "random").mockReturnValue(0.999999);
+        const game = createGame([]);
+        vi.restoreAllMocks();
+
+        expect(game.discardPile.cards).toHaveLength(1);
+        expect(game.discardPile.cards[0].color).not.toBe(Color.Black);
+        expect(game.deck.cards.filter((card) => card.color === Color.Black)).toHaveLength(8);
+    });
     it("Deck is correct", async () => {
         const game = createGame([]);
 
