@@ -117,4 +117,32 @@ curl -fsS --max-time 10 http://localhost:3000/ > /dev/null
 trap - ERR
 
 echo "==> '$TAG' is live and healthy"
-docker image prune -f > /dev/null   # keep old tags on disk from filling it up
+
+# 5. Free disk space: keep the live image plus the KEEP_OLD_VERSIONS newest
+#    older app images on the server (quick rollbacks), delete everything older.
+#    Every version also stays in ghcr.io, so redeploying an older tag through
+#    the CD workflow still works — it just pulls that image again.
+#    Only this app's images (ghcr.io/dtuuno/dtuno) are ever removed — never
+#    the database image or anything else running on the server.
+KEEP_OLD_VERSIONS=5
+remove_old_images() {
+  local repo
+  repo="$(docker inspect --format '{{.Config.Image}}' dtuno-app)" || return 1
+  repo="${repo%:*}"
+  [ -n "$repo" ] || return 1
+  # `docker image ls` lists newest first. Removing by tag never touches the
+  # live image, even if an old tag points at the same image.
+  docker image ls "$repo" --format '{{.Tag}}' \
+    | awk -v live="$TAG" '$0 != live && $0 != "<none>"' \
+    | tail -n +$((KEEP_OLD_VERSIONS + 1)) \
+    | while read -r old_tag; do
+        echo "==> Removing old image $repo:$old_tag"
+        docker image rm "$repo:$old_tag" > /dev/null || echo "!! Could not remove $repo:$old_tag"
+      done
+  # Untagged leftovers of this app, e.g. when the same tag was pulled again.
+  docker image ls "$repo" --filter dangling=true --quiet | sort -u \
+    | while read -r old_id; do
+        docker image rm "$old_id" > /dev/null || true
+      done
+}
+remove_old_images || echo "!! Old image cleanup failed (the deploy itself succeeded)"
