@@ -214,8 +214,9 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		);
 	}
 
-	const opponents = game.players.filter((player) => !player.isYou);
-	const positions = opponents.length === 1 ? ["top"] : opponents.length === 2 ? ["left", "right"] : ["top", "left", "right"];
+	const youIndex = game.players.findIndex((player) => player.isYou);
+	const opponents = [...game.players.slice(youIndex + 1), ...game.players.slice(0, Math.max(youIndex, 0))];
+	const positions = opponents.length === 1 ? ["top"] : opponents.length === 2 ? ["left", "right"] : ["left", "top", "right"];
 	const winner = game.players.find((player) => player.id === game.winnerId);
 	const currentPlayer = game.players.find((player) => player.id === game.currentPlayerId);
 	const stageMessage = winner
