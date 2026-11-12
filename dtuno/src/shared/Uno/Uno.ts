@@ -1,4 +1,4 @@
-import { Card, CardType, Color } from "./Card";
+import { Card, CardType, Color, isWildCard } from "./Card";
 import { Player } from "./Player";
 import { UnoGame } from "./UnoGame";
 import { createDeck, shuffleDeck } from "./Deck";
@@ -49,6 +49,10 @@ export function drawCard(unoGame: UnoGame, player: Player): void {
         const topCard = unoGame.discardPile.cards.pop()!;
 		unoGame.deck.cards = [...unoGame.discardPile.cards];
 		unoGame.discardPile.cards = [topCard];
+		// Played wilds keep their chosen color; reset them so they are wild again when drawn.
+		for (const card of unoGame.deck.cards) {
+			if (isWildCard(card)) card.color = Color.Black;
+		}
 		shuffleDeck(unoGame.deck);
 	}
 

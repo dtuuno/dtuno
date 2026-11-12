@@ -147,6 +147,19 @@ describe("Uno rules", () => {
         vi.restoreAllMocks();
     });
 
+    it("turns recycled wild cards back to black", () => {
+        const playedWild = new Card(Color.Red, CardType.Draw, 0);
+        const playedDrawFour = new Card(Color.Blue, CardType.Draw, 4);
+        const topCard = new Card(Color.Green, CardType.Number, 3);
+        const game = gameWithCards([playedWild, playedDrawFour, topCard], []);
+
+        drawCard(game, game.players[0]);
+
+        expect(playedWild.color).toBe(Color.Black);
+        expect(playedDrawFour.color).toBe(Color.Black);
+        expect(game.discardPile.cards).toEqual([topCard]);
+    });
+
     it("keeps drawing until the drawn card is playable", () => {
         const topCard = new Card(Color.Red, CardType.Number, 5);
         const unplayable = new Card(Color.Blue, CardType.Number, 7);
