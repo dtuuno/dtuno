@@ -387,7 +387,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 						<button className={`control-button control-button--uno${game.hasCalledUno ? " is-called" : ""}`} type="button" disabled={!game.canCallUno || game.hasCalledUno || busy || Boolean(winner)} aria-pressed={game.hasCalledUno} onClick={() => void runAction("uno")}>
 							UNO!
 						</button>
-						<button className="control-button control-button--end" type="button" disabled={!game.canEndTurn || busy || Boolean(winner)} onClick={() => void runAction("end")}>
+						<button className={`control-button control-button--end${game.canEndTurn && !winner ? " is-ready" : ""}`} type="button" disabled={!game.canEndTurn || busy || Boolean(winner)} onClick={() => void runAction("end")}>
 							End turn <span aria-hidden="true">→</span>
 						</button>
 					</div>
