@@ -43,6 +43,16 @@ describe("Create Game", () => {
 
         expect(game.players.length).toBe(2);
     });
+    it("never starts the discard pile with a wild card", () => {
+        // A random value just below 1 leaves the deck unshuffled, so the wild cards are on top.
+        vi.spyOn(Math, "random").mockReturnValue(0.999999);
+        const game = createGame([]);
+        vi.restoreAllMocks();
+
+        expect(game.discardPile.cards).toHaveLength(1);
+        expect(game.discardPile.cards[0].color).not.toBe(Color.Black);
+        expect(game.deck.cards.filter((card) => card.color === Color.Black)).toHaveLength(8);
+    });
     it("Deck is correct", async () => {
         const game = createGame([]);
 
@@ -145,6 +155,19 @@ describe("Uno rules", () => {
         expect(game.players[0].cardPile.cards).toEqual([drawn, recycled]);
         expect(game.discardPile.cards).toEqual([topCard]);
         vi.restoreAllMocks();
+    });
+
+    it("turns recycled wild cards back to black", () => {
+        const playedWild = new Card(Color.Red, CardType.Draw, 0);
+        const playedDrawFour = new Card(Color.Blue, CardType.Draw, 4);
+        const topCard = new Card(Color.Green, CardType.Number, 3);
+        const game = gameWithCards([playedWild, playedDrawFour, topCard], []);
+
+        drawCard(game, game.players[0]);
+
+        expect(playedWild.color).toBe(Color.Black);
+        expect(playedDrawFour.color).toBe(Color.Black);
+        expect(game.discardPile.cards).toEqual([topCard]);
     });
 
     it("keeps drawing until the drawn card is playable", () => {

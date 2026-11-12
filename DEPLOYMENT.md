@@ -191,9 +191,12 @@ Your app is live on `http://<server-ip>:3000`. Subsequent deploys: create a new 
 
 ```bash
 cd /opt/dtuno
+docker image ls ghcr.io/dtuuno/dtuno     # which versions are still on disk?
 sed -i 's/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=v0.1.0/' .env
 docker compose -f docker-compose.prod.yml up -d --wait dtuno-app
 ```
+
+To save disk space, every successful deploy keeps only the live image plus the **5 newest older versions** on the server and deletes the rest (`KEEP_OLD_VERSIONS` in `deploy.sh`). Option B works for those; for anything older use Option A, which pulls the image from ghcr.io again.
 
 **Automatic rollback:** if a deploy fails the health check, `deploy.sh` already rolled back for you before the workflow even shows red.
 

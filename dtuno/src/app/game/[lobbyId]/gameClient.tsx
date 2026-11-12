@@ -214,8 +214,9 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 		);
 	}
 
-	const opponents = game.players.filter((player) => !player.isYou);
-	const positions = opponents.length === 1 ? ["top"] : opponents.length === 2 ? ["left", "right"] : ["top", "left", "right"];
+	const youIndex = game.players.findIndex((player) => player.isYou);
+	const opponents = [...game.players.slice(youIndex + 1), ...game.players.slice(0, Math.max(youIndex, 0))];
+	const positions = opponents.length === 1 ? ["top"] : opponents.length === 2 ? ["left", "right"] : ["left", "top", "right"];
 	const winner = game.players.find((player) => player.id === game.winnerId);
 	const currentPlayer = game.players.find((player) => player.id === game.currentPlayerId);
 	const stageMessage = winner
@@ -387,7 +388,7 @@ export default function GameClient({ lobbyId }: { lobbyId: string }) {
 						<button className={`control-button control-button--uno${game.hasCalledUno ? " is-called" : ""}`} type="button" disabled={!game.canCallUno || game.hasCalledUno || busy || Boolean(winner)} aria-pressed={game.hasCalledUno} onClick={() => void runAction("uno")}>
 							UNO!
 						</button>
-						<button className="control-button control-button--end" type="button" disabled={!game.canEndTurn || busy || Boolean(winner)} onClick={() => void runAction("end")}>
+						<button className={`control-button control-button--end${game.canEndTurn && !winner ? " is-ready" : ""}`} type="button" disabled={!game.canEndTurn || busy || Boolean(winner)} onClick={() => void runAction("end")}>
 							End turn <span aria-hidden="true">→</span>
 						</button>
 					</div>

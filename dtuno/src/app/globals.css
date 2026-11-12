@@ -245,25 +245,42 @@ body {
   text-shadow: 0 2px 7px rgba(0,0,0,.4);
 }
 .turn-indicator--your-turn {
-  top: 27%;
+  top: 31%;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 7px auto;
-  column-gap: 10px;
-  row-gap: 3px;
+  grid-template-columns: 12px auto;
+  align-items: center;
+  gap: 3px 14px;
   max-width: calc(100vw - 28px);
-  padding: 10px 16px;
-  border: 1px solid rgba(184, 225, 153, .48);
-  border-radius: 14px;
-  background: rgba(14, 45, 31, .94);
-  box-shadow: 0 8px 24px rgba(0,0,0,.32), 0 0 22px rgba(130, 199, 105, .2), inset 0 1px rgba(255,255,255,.08);
+  padding: 12px 26px 12px 20px;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(184, 225, 153, .7);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(31, 92, 52, .97), rgba(12, 44, 29, .97));
+  box-shadow: 0 10px 28px rgba(0,0,0,.38), 0 0 26px rgba(130, 199, 105, .35), inset 0 1px rgba(255,255,255,.12);
   color: #f3f8e8;
   white-space: normal;
-  animation: your-turn-badge 300ms cubic-bezier(.2,.8,.3,1) both;
+  animation:
+    your-turn-badge 620ms cubic-bezier(.2,.8,.3,1) both,
+    your-turn-glow 1.4s ease-in-out 620ms infinite;
 }
-.turn-indicator--your-turn .turn-indicator__dot { grid-row: 1 / span 2; animation: turn-dot-pulse 1.2s ease-in-out infinite; }
+.turn-indicator--your-turn::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  translate: -100% 0;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+  pointer-events: none;
+  content: "";
+  animation: your-turn-shine 2.4s ease-in-out 620ms infinite;
+}
+.turn-indicator--your-turn .turn-indicator__dot { width: 12px; height: 12px; grid-row: 1 / span 2; animation: turn-dot-pulse 1.2s ease-in-out infinite; }
 .turn-indicator__copy { display: grid; gap: 2px; text-align: left; }
-.turn-indicator__copy strong { color: #d7f3bc; font-size: 11px; letter-spacing: .16em; }
-.turn-indicator__copy > span { color: #d1dfcd; font-size: 10px; font-weight: 600; }
+.turn-indicator__copy strong { color: #f4ffd9; font-size: 24px; font-style: italic; font-weight: 1000; letter-spacing: .1em; line-height: 1.1; text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 14px rgba(150,209,126,.85); }
+.turn-indicator__copy > span { color: #dcebd6; font-size: 13px; font-weight: 650; }
 
 .turn-indicator__dot,
 .player-identity__status > span {
@@ -362,11 +379,31 @@ body {
   45% { color: #d7f3c8; transform: scale(1.16); text-shadow: 0 0 9px rgba(150,209,126,.55); }
 }
 @keyframes your-turn-badge {
-  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.96); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-8deg); }
+  55% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(2deg); }
+  75% { transform: translate(-50%, -50%) scale(.96) rotate(-1deg); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+}
+@keyframes your-turn-glow {
+  50% {
+    border-color: rgba(236, 255, 214, .95);
+    box-shadow: 0 10px 28px rgba(0,0,0,.38), 0 0 0 5px rgba(184,225,153,.16), 0 0 44px rgba(150,209,126,.7), inset 0 1px rgba(255,255,255,.12);
+  }
+}
+@keyframes your-turn-shine {
+  0% { translate: -100% 0; }
+  40%, 100% { translate: 240% 0; }
 }
 @keyframes turn-dot-pulse {
   50% { opacity: .55; box-shadow: 0 0 4px rgba(150,209,126,.4); }
+}
+@keyframes end-turn-flash {
+  50% {
+    scale: 1.07;
+    border-color: #f5ffe9;
+    filter: brightness(1.25);
+    box-shadow: 0 3px 0 #255a20, 0 0 0 4px rgba(196,236,159,.35), 0 0 34px rgba(150,209,126,.85);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -375,10 +412,13 @@ body {
   .opponent__count--drawing,
   .hand-card--dealing,
   .turn-indicator--your-turn,
+  .turn-indicator--your-turn::after,
   .turn-indicator--your-turn .turn-indicator__dot,
-  .player-area--your-turn .player-identity__status > span {
+  .player-area--your-turn .player-identity__status > span,
+  .control-button--end.is-ready {
     animation-duration: .01ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -478,6 +518,20 @@ body {
 .control-button--uno:hover { background: linear-gradient(180deg, #f45b51, #ca3834); }
 .control-button--uno.is-called { border-color: #ffda54; box-shadow: 0 0 0 2px #ffda54, 0 3px 0 #792321; }
 .control-button--end { color: #b4c0b8; }
+.control-button--end.is-ready {
+  min-height: 50px;
+  padding: 0 26px;
+  border-color: #c4ec9f;
+  background: linear-gradient(180deg, #6cc057, #3d8a36);
+  color: white;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  box-shadow: 0 3px 0 #255a20, 0 0 16px rgba(150,209,126,.45);
+  animation: end-turn-flash 1s ease-in-out infinite;
+}
+.control-button--end.is-ready:hover { background: linear-gradient(180deg, #7dd267, #469a3e); }
 .empty-hand-label { align-self: center; color: #d4e0d6; font-size: 13px; }
 
 @media (max-width: 760px) {
@@ -497,6 +551,9 @@ body {
   .opponent__count { font-size: 9px; }
   .mini-card { width: 20px; height: 29px; margin-left: -10px; border-radius: 3px; }
   .turn-indicator { top: 34%; gap: 6px; font-size: 10px; }
+  .turn-indicator--your-turn { top: 31%; gap: 2px 10px; padding: 9px 18px 9px 14px; border-radius: 14px; }
+  .turn-indicator__copy strong { font-size: 18px; }
+  .turn-indicator__copy > span { font-size: 11px; }
   .table-center { top: 53%; gap: clamp(12px, 4vw, 25px); }
   .draw-pile, .discard-pile { width: clamp(61px, 16vw, 78px); }
   .pile-shadow, .pile-card, .discard-card { border-radius: 8px; }
@@ -512,6 +569,7 @@ body {
   .control-buttons { width: 100%; justify-content: center; gap: 7px; }
   .control-button { min-height: 38px; padding: 0 10px; font-size: 10px; }
   .control-button--uno { min-width: 68px; font-size: 14px; }
+  .control-button--end.is-ready { min-height: 44px; padding: 0 16px; font-size: 13px; }
 }
 
 @media (max-width: 390px) {
@@ -534,6 +592,9 @@ body {
   .felt-table { height: 52vh; min-height: 300px; }
   .player-area { min-height: 245px; }
   .hand-row { min-height: 112px; padding-top: 9px; }
+  .turn-indicator--your-turn { padding: 9px 20px 9px 16px; }
+  .turn-indicator__copy strong { font-size: 19px; }
+  .turn-indicator__copy > span { font-size: 11px; }
   .hand-card:hover { transform: translateY(-15px) rotate(0deg) scale(1.04); }
   .hand-card.is-selected { transform: translateY(-19px) rotate(0deg) scale(1.05); }
 }

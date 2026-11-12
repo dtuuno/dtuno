@@ -1,6 +1,6 @@
 import type { LobbyEntity } from "../../model/lobbyEntity";
 import { LobbyError, type LobbyErrorCode } from "../lobbies/lobbyError";
-import { Card, CardType, Color } from "@/src/shared/Uno/Card";
+import { Card, CardType, Color, isWildCard } from "@/src/shared/Uno/Card";
 import {
 	callUno as applyUnoCall,
 	canDrawCards,
@@ -72,14 +72,15 @@ function fail(code: LobbyErrorCode, message: string): never {
 
 function cardAsset(card: Card): { asset: string; label: string; color: string } {
 	const colorName = COLOR_NAMES[card.color] ?? "Red";
-	const isWild = card.cardType === CardType.Draw && (card.value === 0 || card.value === 4);
-	if (card.color === Color.Black || isWild) {
+	if (card.color === Color.Black || isWildCard(card)) {
 		const isDrawFour = card.value === 4;
-		return {
-			asset: isDrawFour ? "Wild_Draw" : "Wild",
-			label: isDrawFour ? "Wild Draw Four" : "Wild",
-			color: "wild",
-		};
+		const asset = isDrawFour ? "Wild_Draw" : "Wild";
+		const label = isDrawFour ? "Wild Draw Four" : "Wild";
+		if (card.color !== Color.Black) {
+			// A played wild shows the color its player chose, e.g. "Red_Wild_Draw".
+			return { asset: `${colorName}_${asset}`, label: `${label} (${colorName})`, color: colorName.toLowerCase() };
+		}
+		return { asset, label, color: "wild" };
 	}
 
 	if (card.cardType === CardType.Number) {
