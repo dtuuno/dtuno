@@ -3,9 +3,10 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@11.6.2",
   "engines": {
     "node": ">=22",
-    "npm": ">=11.4"
+    "npm": "11.6.2"
   },
   "scripts": {
     "dev": "node server.mjs dev",
@@ -21,7 +22,6 @@
     "db:migrate": "prisma contract emit && prisma migration plan && prisma db migrate"
   },
   "dependencies": {
-    "@prisma/cli-engine": "0.6.3",
     "@prisma/orm-postgres": "8.0.0-rc.16",
     "dotenv": "^18.0.3",
     "next": "^16.4.0",
@@ -32,6 +32,8 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@prisma/cli-engine": "0.6.3",
+    "prisma": "^8.0.0-rc.21",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -39,7 +41,6 @@
     "@vitest/coverage-v8": "^4.1.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.0",
-    "prisma": "^8.0.0-rc.21",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
