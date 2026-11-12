@@ -24,3 +24,8 @@ export class Card {
         this.value = value;
     }
 }
+
+/** Wild (value 0) and Wild Draw Four (value 4) cards; once played they take the color their player chose. */
+export function isWildCard(card: Card): boolean {
+    return card.cardType === CardType.Draw && (card.value === 0 || card.value === 4);
+}
