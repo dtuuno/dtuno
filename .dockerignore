@@ -2,6 +2,8 @@
 **/.next
 **/.git
 **/npm-debug.log
+**/.env
+**/.env.*
 Dockerfile
 docker-compose.yml
 .git

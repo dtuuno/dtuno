@@ -39,11 +39,15 @@ jobs:
       packages: write # required to push to ghcr.io
     outputs:
       image_tag: ${{ steps.tag.outputs.tag }}
+      on_main: ${{ steps.on_main.outputs.on_main }}
     steps:
       - name: Checkout (at the requested ref)
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
+          # Full history: the "Check whether tag is on main" step needs real ancestry.
+          # A shallow clone breaks `git merge-base --is-ancestor`.
+          fetch-depth: 0
 
       - name: Resolve image tag
         id: tag
@@ -63,6 +67,23 @@ jobs:
       - name: Lowercase image name (ghcr.io requires lowercase)
         run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
+      # Automatic deploys (push tag runs) may only fire for tags that point to
+      # a commit on main. Manual workflow_dispatch runs are exempt — that's the
+      # hotfix/rollback path and may target any tag or SHA on purpose.
+      # Recorded as an output (instead of failing here) so that an off-main
+      # tag only skips the deploy job rather than failing the whole pipeline.
+      - name: Check whether tag is on main (automatic deploys only)
+        id: on_main
+        if: github.event_name == 'push'
+        run: |
+          git fetch --quiet origin main
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "on_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on_main=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tag is not on main; deploy will be skipped."
+          fi
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -70,12 +91,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
+          target: runner
           push: true
+          cache-to: type=gha
+          cache-from: type=gha
           tags: |
             ${{ env.IMAGE_REPO }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE_REPO }}:${{ github.sha }}
@@ -85,10 +112,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: build # only deploys if the image built successfully
     # Production deploys only for release tags pushed to main (or a manual
-    # dispatch). PR builds never touch production.
+    # dispatch). PR builds never touch production, and tags that are not on
+    # main build but skip the deploy instead of failing the run.
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref_type == 'tag')
+      (github.event_name == 'push' &&
+       github.ref_type == 'tag' &&
+       needs.build.outputs.on_main == 'true')
     environment: production # gives deploy history + optional approval gate
     permissions:
       contents: read
@@ -99,11 +129,92 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
-      - name: Run deploy script on the server
+      # Migrations run here, on the CI runner, rather than in docker
+      # containers on the server — so images carry no Prisma CLI at all
+      # (small, fast builds). Old app version keeps serving throughout.
+      - name: Checkout (at the tag being deployed)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.image_tag }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dtuno/package-lock.json
+
+      - name: Set up the locked npm version
+        working-directory: dtuno
+        run: |
+          NPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          npm install --global "npm@$NPM_VERSION"
+
+      # Migrations MUST run on the exact toolchain the project pins, not a
+      # fresh resolution of semver ranges: the Prisma v8 RCs drift across
+      # releases and a mixed `npm install prisma@^...` set fails with
+      # CONTRACT.PACK_CONTRIBUTION_INVALID from @prisma/orm-family-sql.
+      # `npm ci` installs exactly what package-lock.json pins, reproducing
+      # the dev environment bit-for-bit.
+      - name: Install project dependencies
+        working-directory: dtuno
+        run: npm ci --no-fund --no-audit
+
+      # The server does NOT have a git checkout reused across deploys — only
+      # this script and docker-compose.prod.yml, kept in sync from the tag
+      # being deployed (this job checked it out). Push them before anything
+      # uses them.
+      - name: Sync deploy script and compose file to server
+        run: |
+          scp -o StrictHostKeyChecking=accept-new \
+            deploy.sh docker-compose.prod.yml \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/dtuno/
+
+      # Seeds .env on first deploy (deploy.sh --init-env) and lets migrations
+      # reach the database.
+      - name: Ensure database is running
         run: |
           ssh -o StrictHostKeyChecking=accept-new \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            "bash /opt/dtuno/deploy.sh ${{ needs.build.outputs.image_tag }}"
+            "bash /opt/dtuno/deploy.sh --init-env \
+              && cd /opt/dtuno \
+              && docker compose -f docker-compose.prod.yml up -d --wait db"
+
+      # The database is only published to the SERVER'S localhost
+      # (docker-compose.prod.yml maps 127.0.0.1:5432:5432 — never the public
+      # interface), and the SSH tunnel relays it to this runner. DB creds are
+      # read from the server's .env and masked.
+      - name: Run DB migrations
+        run: |
+          set -euo pipefail
+          SSH="ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          $SSH -f -N -o ExitOnForwardFailure=yes -L 5433:127.0.0.1:5432
+          trap 'pkill -f "5433:127.0.0.1:5432" || true' EXIT
+          cd dtuno
+          PU="$($SSH "grep -m1 '^POSTGRES_USER=' /opt/dtuno/.env | cut -d= -f2- || echo dtuno")"
+          PW="$($SSH "grep -m1 '^POSTGRES_PASSWORD=' /opt/dtuno/.env | cut -d= -f2-")"
+          PD="$($SSH "grep -m1 '^POSTGRES_DB=' /opt/dtuno/.env | cut -d= -f2- || echo dtuno")"
+          echo "::add-mask::$PW"
+          PWENC="$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$PW")"
+          echo "::add-mask::$PWENC"
+          export DATABASE_URL="postgresql://$PU:$PWENC@127.0.0.1:5433/$PD"
+          npm run db:migrate
+
+      # Login uses the same GitHub credentials as the build job's ghcr.io
+      # push (github.actor + GITHUB_TOKEN). The token is piped over SSH into
+      # `docker login --password-stdin` so it never appears on a shell
+      # command line on the server. The GITHUB_TOKEN is short-lived — it
+      # expires when this workflow run ends, so no persistent secret is
+      # stored on the server.
+      - name: Run deploy script on the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | ssh -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
+            "docker login ghcr.io -u ${{ github.actor }} --password-stdin \
+              && bash /opt/dtuno/deploy.sh ${{ needs.build.outputs.image_tag }}"
 
       - name: Verify deployment
         run: |

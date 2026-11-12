@@ -28,7 +28,8 @@ Start the database and app:
 ```bash
 docker compose up -d db
 cd dtuno
-npm install
+npm install --global npm@11.6.2
+npm ci
 npm run db:sync
 npm run dev
 ```
