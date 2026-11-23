@@ -82,10 +82,18 @@ Unauthenticated visitors are redirected to `/` by the proxy.
 
 | Path | Notes |
 | --- | --- |
-| `/users` | Lists users and their roles; also re-checks the session in the server component (`src/app/users/page.tsx`). Previously this page lived at `src/users/page.tsx` **outside the router with no auth gate** — that hole is closed. |
 | `/lobbies` | Lobby dashboard |
 | `/lobbies/[lobbyId]` | Lobby detail |
 | `/game`, `/game/[lobbyId]` | Game views (their data APIs enforce membership) |
+
+### Protected endpoints — admins only
+
+The proxy requires a session; the route itself then additionally requires
+`session.user.role === "ADMIN"`. Non-admins are denied.
+
+| Method | Path | Rules |
+| --- | --- | --- |
+| GET | `/users` | Lists all users incl. roles. `session.user.role === "ADMIN"` checked in the server component (`src/app/users/page.tsx`) — non-admins are redirected to `/`. Previously this page lived at `src/users/page.tsx` **outside the router with no auth gate** — that hole is closed. |
 
 ### WebSocket
 
@@ -100,15 +108,14 @@ Unauthenticated visitors are redirected to `/` by the proxy.
 Users have a `role` column (`user.role`, default `"USER"`). Two roles exist:
 
 - **`USER`** — default for everyone, granted at registration
-- **`ADMIN`** — currently no admin-only endpoint exists; the role is carried through
-  the stack so admin gates can be added without another schema change
+- **`ADMIN`** — gates the admin-only endpoints listed above (currently `/users`)
 
 The role travels: DB → `AuthenticationService` → Auth.js token (`token.role`) →
 session (`session.user.role`, typed in `types/next-auth.d.ts`).
 
-To gate a route by role, check `session.user.role` (e.g. only `"ADMIN"` may call
-some future admin API) **in the route handler itself**, and record the rule in this
-document.
+To gate another route by role, check `session.user.role` in the route handler or
+server component (see `src/app/users/page.tsx` for the pattern), and record the
+rule in this document.
 
 Promoting an admin is a manual DB operation:
 
