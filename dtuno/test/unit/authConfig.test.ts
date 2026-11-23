@@ -18,11 +18,12 @@ describe("credentials authentication", () => {
         expect(service.verifyCredentials).toHaveBeenCalledWith("alice", "wrongpass");
     });
 
-    it("returns the authenticated username as the NextAuth identity", async () => {
+    it("returns the authenticated user as the NextAuth identity", async () => {
         const service = new MockAuthenticationService();
         service.verifyCredentials.mockResolvedValue({
             id: "7",
             username: "alice",
+            role: "USER",
         });
 
         expect(
@@ -33,6 +34,27 @@ describe("credentials authentication", () => {
         ).toEqual({
             id: "7",
             username: "alice",
+            role: "USER",
+        });
+    });
+
+    it("returns an admin role as the NextAuth identity", async () => {
+        const service = new MockAuthenticationService();
+        service.verifyCredentials.mockResolvedValue({
+            id: "9",
+            username: "grace",
+            role: "ADMIN",
+        });
+
+        expect(
+            await authorizeCredentials(
+                { username: "grace", password: "secret1" },
+                service,
+            ),
+        ).toEqual({
+            id: "9",
+            username: "grace",
+            role: "ADMIN",
         });
     });
 });

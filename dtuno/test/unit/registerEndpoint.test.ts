@@ -42,7 +42,7 @@ describe("POST /api/auth/register", () => {
     });
 
     it("returns the created user with status 201", async () => {
-        const user = { id: "7", username: "alice" };
+        const user = { id: "7", username: "alice", role: "USER" as const };
         mockAuthenticationService.registerUser.mockResolvedValue(user);
 
         const response = await POST(

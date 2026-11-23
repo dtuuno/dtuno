@@ -9,7 +9,7 @@ describe("AuthenticationService", () => {
 
         const user = await service.registerUser("  Alice ", "secret1");
 
-        expect(user).toEqual({ id: "1", username: "alice" });
+        expect(user).toEqual({ id: "1", username: "alice", role: "USER" });
         expect(userRepository.create).toHaveBeenCalledTimes(1);
         const storedHash = vi.mocked(userRepository.create).mock.calls[0]?.[1];
         expect(storedHash).toMatch(/^[\da-f]{32}:[\da-f]{128}$/i);
@@ -38,7 +38,7 @@ describe("AuthenticationService", () => {
 
     it("rejects an already registered username", async () => {
         const userRepository = new MockUserRepository();
-        userRepository.addUser({ id: 1, username: "alice", password: "stored-hash" });
+        userRepository.addUser({ id: 1, username: "alice", password: "stored-hash", role: "USER" });
         const service = new AuthenticationService(userRepository);
 
         await expect(service.registerUser("Alice", "secret1")).rejects.toThrow(
@@ -55,6 +55,20 @@ describe("AuthenticationService", () => {
         await expect(service.loginUser(" ALICE ", "secret1")).resolves.toEqual({
             id: "1",
             username: "alice",
+            role: "USER",
+        });
+    });
+
+    it("carries an ADMIN role through authentication", async () => {
+        const userRepository = new MockUserRepository();
+        const service = new AuthenticationService(userRepository);
+        await service.registerUser("bob", "secret1");
+        userRepository.users.get("bob")!.role = "ADMIN";
+
+        await expect(service.loginUser("bob", "secret1")).resolves.toEqual({
+            id: "1",
+            username: "bob",
+            role: "ADMIN",
         });
     });
 
@@ -73,6 +87,7 @@ describe("AuthenticationService", () => {
             id: 1,
             username: "alice",
             password: "invalid-hash",
+            role: "USER",
         });
         const service = new AuthenticationService(userRepository);
 
