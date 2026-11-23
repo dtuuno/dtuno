@@ -1,6 +1,6 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import type { UserEntity } from "../../model/userEntity";
+import type { UserEntity, UserRole } from "../../model/userEntity";
 import type { UserRepository } from "../interfaces/userRepositoryInterface";
 import type { AuthenticationServiceInterface } from "../interfaces/authenticationServiceInterface";
 
@@ -10,8 +10,12 @@ function hashPassword(password: string, salt: string): Promise<Buffer> {
     return scrypt(password, salt, 64) as Promise<Buffer>;
 }
 
-function toEntity(user: { id: number; username: string }): UserEntity {
-    return { id: String(user.id), username: user.username };
+function toUserRole(role: string): UserRole {
+    return role === "ADMIN" ? "ADMIN" : "USER";
+}
+
+function toEntity(user: { id: number; username: string; role: string }): UserEntity {
+    return { id: String(user.id), username: user.username, role: toUserRole(user.role) };
 }
 
 export class AuthenticationService implements AuthenticationServiceInterface {

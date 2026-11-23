@@ -10,7 +10,7 @@ export class PrismaUserRepository implements UserRepository {
 
     create(username: string, passwordHash: string) {
         return db.orm.public.User
-            .select("id", "username")
+            .select("id", "username", "role")
             .create({ username, password: passwordHash });
     }
 }

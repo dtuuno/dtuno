@@ -1,9 +1,17 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/src/backend/services/authentication/auth";
 import { db } from "@/src/prisma/db";
 
 export const dynamic = "force-dynamic";
 
 export default async function UsersPage() {
-  const users = await db.orm.public.User.select("id", "username", "createdAt").all();
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect("/");
+  }
+
+  const users = await db.orm.public.User.select("id", "username", "role", "createdAt").all();
 
   return (
     <main className="p-8">
@@ -11,7 +19,7 @@ export default async function UsersPage() {
       <ul>
         {users.map((u) => (
           <li key={u.id}>
-            {u.username} — {u.id}
+            {u.username} ({u.role}) — {u.id}
           </li>
         ))}
       </ul>
