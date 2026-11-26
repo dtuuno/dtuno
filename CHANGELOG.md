@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/dtuuno/dtuno/compare/v0.3.0...v0.3.1) (2026-11-26)
+
+
+### Bug Fixes
+
+* caddyfile ([070b8a9](https://github.com/dtuuno/dtuno/commit/070b8a9f4aa93fffac522bfe7bc0a9d132ace2bd))
+* caddyfile ([5854420](https://github.com/dtuuno/dtuno/commit/5854420d04453bccfc27b79b2b889827467f398f))
+
 ## [0.3.0](https://github.com/dtuuno/dtuno/compare/v0.2.4...v0.3.0) (2026-11-26)
 
 
