@@ -233,6 +233,11 @@ grep APP_IMAGE_TAG .env                                      # which version is 
   matches the address you browse to, then
   `docker compose -f docker-compose.prod.yml up -d caddy` to recreate the
   proxy.
+- **`tlsv1 alert internal error` from curl, or browsers can't reach
+  `https://<ip>`** → clients do not send SNI for IP addresses, so Caddy needs
+  the `default_sni` global option (already in the `Caddyfile`). If the error
+  came back, the server's `Caddyfile` predates that fix — the next deploy
+  re-syncs it from the deployed tag.
 - **Workflow fails at "Run deploy script"** → SSH problem. Check `DEPLOY_HOST`/`DEPLOY_USER` secrets and that the public key is in `/home/deploy/.ssh/authorized_keys`.
 - **Fails at image pull on server** → private image + not logged in on the server → the workflow pipes a short-lived GITHUB_TOKEN into `docker login ghcr.io` on the server automatically; if this keeps failing, check the package visibility.
 - **Fails at a migration step in CI** → `db:migrate` prompted or the SSH tunnel dropped. The deploy never started, so the old version is still serving — fix and rerun the workflow.
