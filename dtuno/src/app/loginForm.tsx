@@ -62,17 +62,23 @@ export default function LoginForm() {
     }
 
     return (
-        <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <h1 className="mb-1 text-2xl font-bold text-center">
+        <div className="relative z-10 w-full max-w-sm rounded-3xl border border-white/10 bg-slate-950/70 p-8 shadow-2xl shadow-black/30">
+            <span
+                aria-hidden="true"
+                className="mx-auto mb-5 grid size-12 rotate-[-8deg] place-items-center rounded-xl border border-white/30 bg-gradient-to-br from-red-500 via-rose-600 to-red-800 text-xs font-black tracking-tight shadow-lg shadow-red-950/50"
+            >
+                UNO
+            </span>
+            <h1 className="mb-1 text-center text-2xl font-black tracking-tight text-white">
                 {isRegister ? "Create account" : "Sign in"}
             </h1>
-            <p className="mb-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mb-6 text-center text-sm text-slate-400">
                 {isRegister ? "Register to start playing" : "Welcome back"}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1">
-                    <label htmlFor="username" className="text-sm font-medium">
+                    <label htmlFor="username" className="text-sm font-semibold text-slate-200">
                         Username
                     </label>
                     <input
@@ -82,12 +88,12 @@ export default function LoginForm() {
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         required
-                        className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-700"
+                        className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white outline-none transition focus:border-rose-300/40"
                     />
                 </div>
 
                 <div className="space-y-1">
-                    <label htmlFor="password" className="text-sm font-medium">
+                    <label htmlFor="password" className="text-sm font-semibold text-slate-200">
                         Password
                     </label>
                     <input
@@ -100,10 +106,10 @@ export default function LoginForm() {
                         minLength={isRegister ? PASSWORD_MIN_LENGTH : undefined}
                         maxLength={isRegister ? PASSWORD_MAX_LENGTH : undefined}
                         aria-describedby={isRegister ? "passwordHint" : undefined}
-                        className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-700"
+                        className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white outline-none transition focus:border-rose-300/40"
                     />
                     {isRegister && (
-                        <p id="passwordHint" className="text-xs text-zinc-500 dark:text-zinc-400">
+                        <p id="passwordHint" className="text-xs text-slate-500">
                             {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A few
                             unrelated words work well.
                         </p>
@@ -112,7 +118,7 @@ export default function LoginForm() {
 
                 {isRegister && (
                     <div className="space-y-1">
-                        <label htmlFor="confirmPassword" className="text-sm font-medium">
+                        <label htmlFor="confirmPassword" className="text-sm font-semibold text-slate-200">
                             Confirm password
                         </label>
                         <input
@@ -122,13 +128,13 @@ export default function LoginForm() {
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             required
-                            className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-700"
+                            className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-2.5 text-sm text-white outline-none transition focus:border-rose-300/40"
                         />
                     </div>
                 )}
 
                 {error && (
-                    <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">
+                    <p className="rounded-xl border border-red-400/20 bg-red-950/50 px-4 py-3 text-sm text-red-200">
                         {error}
                     </p>
                 )}
@@ -136,7 +142,7 @@ export default function LoginForm() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                    className="w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-rose-500 disabled:opacity-50"
                 >
                     {loading ? "Please wait…" : isRegister ? "Register" : "Sign in"}
                 </button>
@@ -147,7 +153,7 @@ export default function LoginForm() {
                     setIsRegister((v) => !v);
                     setError(null);
                 }}
-                className="mt-4 w-full text-center text-sm text-zinc-500 hover:underline dark:text-zinc-400"
+                className="mt-4 w-full text-center text-sm text-slate-400 transition hover:text-white hover:underline"
             >
                 {isRegister ? "Already have an account? Sign in" : "Need an account? Register"}
             </button>
