@@ -11,6 +11,15 @@
 #
 # Port 80 (the automatic http->https redirect) is not published in dev:
 # on Windows it is usually reserved by Hyper-V/WSL. Production publishes it.
+{
+	# Clients do NOT send SNI when connecting by IP address (RFC 6066), so
+	# Caddy cannot know which certificate to serve and the TLS handshake
+	# fails ("tlsv1 alert internal error"). default_sni tells Caddy to
+	# assume this site for SNI-less connections — required for production,
+	# where SITE_HOST is the server's raw IP.
+	default_sni {$SITE_HOST:localhost}
+}
+
 {$SITE_HOST:localhost} {
 	tls internal
 	reverse_proxy dtuno-app:3000
