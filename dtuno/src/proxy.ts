@@ -1,6 +1,42 @@
 import { NextResponse } from "next/server";
 import { auth } from "./backend/services/authentication/auth";
 
+const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_RATE_LIMIT_MAX_REQUESTS = 5;
+const authRequestCounts = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimitedAuthRequest(request: Request & { nextUrl: URL }): boolean {
+    const path = request.nextUrl.pathname;
+    if (
+        request.method !== "POST" ||
+        (path !== "/api/auth/register" && path !== "/api/auth/callback/credentials")
+    ) {
+        return false;
+    }
+
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const clientIp = forwardedFor?.split(",")[0]?.trim() || "unknown";
+    const key = `${path}:${clientIp}`;
+    const now = Date.now();
+    for (const [entryKey, entry] of authRequestCounts) {
+        if (entry.resetAt <= now) {
+            authRequestCounts.delete(entryKey);
+        }
+    }
+    const current = authRequestCounts.get(key);
+    const bucket = !current || current.resetAt <= now
+        ? { count: 0, resetAt: now + AUTH_RATE_LIMIT_WINDOW_MS }
+        : current;
+
+    if (bucket.count >= AUTH_RATE_LIMIT_MAX_REQUESTS) {
+        return true;
+    }
+
+    bucket.count += 1;
+    authRequestCounts.set(key, bucket);
+    return false;
+}
+
 // For now only serve the homepage '/' to unauthenticated users.
 const PUBLIC_PATHS = new Set(["/"]);
 // Only allow unauthenticated users to access the public API endpoints and static files.
@@ -19,6 +55,14 @@ function isPublicPath(pathname: string): boolean {
 
 export default auth((request) => {
     const { pathname } = request.nextUrl;
+
+    if (isRateLimitedAuthRequest(request)) {
+        const retryAfter = Math.ceil(AUTH_RATE_LIMIT_WINDOW_MS / 1000);
+        return Response.json(
+            { error: { code: "RATE_LIMITED", message: "Too many authentication attempts. Try again later." } },
+            { status: 429, headers: { "Retry-After": String(retryAfter) } },
+        );
+    }
 
     if (isPublicPath(pathname)) {
         return NextResponse.next();
