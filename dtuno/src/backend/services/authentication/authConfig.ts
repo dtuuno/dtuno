@@ -30,6 +30,18 @@ export function createAuthConfig(
         // automatically trusted (Auth.js only auto-trusts it in dev).
         trustHost: true,
         session: { strategy: "jwt" },
+        // Cookie hardening — see SECURITY.md for the full cookie table.
+        // Over HTTPS (the Caddy proxy) Auth.js already sets Secure,
+        // HttpOnly and the __Secure-/__Host- name prefixes on every
+        // cookie. We tighten the two cookies the credentials-only
+        // login flow uses to SameSite=Strict: all auth requests in this
+        // app are same-origin fetches, so Strict is safe here.
+        // (state/nonce/pkceCodeVerifier stay at the library default Lax —
+        // they only matter if an OAuth provider is added later.)
+        cookies: {
+            sessionToken: { options: { sameSite: "strict" } },
+            callbackUrl: { options: { sameSite: "strict" } },
+        },
         providers: [
             Credentials({
                 credentials: {

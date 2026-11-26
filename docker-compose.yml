@@ -6,7 +6,9 @@ services:
       dockerfile: Dockerfile
     container_name: dtuno-app
     ports:
-      - "3000:3000"
+      # Loopback only: https://localhost (Caddy, below) is the proper entry
+      # point; 127.0.0.1:3000 stays reachable for local debugging.
+      - "127.0.0.1:3000:3000"
     env_file:
       - .env
     environment:
@@ -17,10 +19,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      # 127.0.0.1, NOT localhost for the healthcheck.
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # TLS reverse proxy: serves https://localhost with a self-signed
+  # certificate (Caddy's internal CA — no domain needed) and forwards to
+  # the app. See SECURITY.md.
+  caddy:
+    image: caddy:2-alpine
+    container_name: dtuno-caddy
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Keeps the generated root certificate stable across restarts.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      dtuno-app:
+        condition: service_started
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
@@ -44,3 +65,5 @@ services:
 
 volumes:
   postgres_data:
+  caddy_data:
+  caddy_config:
