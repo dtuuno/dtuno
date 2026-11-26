@@ -38,10 +38,24 @@ io.use(async (socket, nextConnection) => {
             nextConnection(new Error("Authentication required."));
             return;
         }
+        const lobbyId = payload.lobbyId;
+        if (lobbyId !== null && (typeof lobbyId !== "string" || lobbyId.length === 0 || lobbyId.length > 128)) {
+            nextConnection(new Error("Authentication required."));
+            return;
+        }
         socket.data.userId = userId;
+        socket.data.lobbyId = lobbyId;
         nextConnection();
     } catch {
         nextConnection(new Error("Authentication required."));
+    }
+});
+
+io.on("connection", (socket) => {
+    // The short-lived token only carries a lobby ID after the authenticated API
+    // confirmed that its subject is a current member of that lobby.
+    if (socket.data.lobbyId) {
+        void socket.join(`lobby:${socket.data.lobbyId}`);
     }
 });
 

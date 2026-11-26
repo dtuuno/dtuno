@@ -27,7 +27,7 @@ export async function POST(_request: Request, context: LobbyRouteContext) {
         }
 
         const lobby = await lobbyService.joinLobby(lobbyId, userId);
-        notifyLobbyChanges();
+        notifyLobbyChanges(lobbyId);
         return Response.json({ lobby });
     });
 }
