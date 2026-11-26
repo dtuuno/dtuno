@@ -53,6 +53,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit
 
+      # Audits what ships in the Docker image (it installs with --omit=dev).
+      # Dev tooling such as the Prisma 8 RC CLI is not part of the image.
+      - name: Audit production npm dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Apply production migrations
         run: npm run db:migrate
 
