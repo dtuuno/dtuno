@@ -21,7 +21,7 @@ export async function POST(request: Request) {
             ? String((body as { name: unknown }).name)
             : undefined;
         const lobby = await lobbyService.createLobby(userId, name);
-        notifyLobbyChanges();
+        notifyLobbyChanges(lobby.id);
         return Response.json({ lobby }, { status: 201 });
     });
 }

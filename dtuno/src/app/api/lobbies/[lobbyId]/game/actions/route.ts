@@ -78,7 +78,7 @@ export async function POST(request: Request, context: RouteContext) {
 				return lobbyErrorResponse(400, "INVALID_ACTION", "Choose play, draw, end, uno, or change-color.");
 		}
 
-		notifyLobbyChanges();
+		notifyLobbyChanges(lobbyId);
 		return Response.json({ game });
 	});
 }

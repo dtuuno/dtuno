@@ -23,7 +23,7 @@ export async function DELETE(_request: Request, context: LobbyRouteContext) {
 
         await lobbyService.leaveLobby(lobbyId, userId);
         unoGameService.clearGame(lobbyId);
-        notifyLobbyChanges();
+        notifyLobbyChanges(lobbyId);
         return new Response(null, { status: 204 });
     });
 }

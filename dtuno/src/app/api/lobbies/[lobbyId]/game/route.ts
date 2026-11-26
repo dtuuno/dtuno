@@ -52,7 +52,7 @@ export async function POST(request: Request, context: RouteContext) {
 			throw new LobbyError("NOT_A_LOBBY_MEMBER", "You are not a member of this lobby.");
 		}
 		const game = unoGameService.startGame(lobby, userId);
-		notifyLobbyChanges();
+		notifyLobbyChanges(lobbyId);
 		return Response.json({ game });
 	});
 }
