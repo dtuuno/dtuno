@@ -46,6 +46,11 @@ export default function LoginForm() {
                 redirect: false,
             });
 
+            if (result?.status === 429) {
+                setError("Too many authentication attempts. Try again later.");
+                return;
+            }
+
             if (result?.error) {
                 setError("Invalid username or password");
                 return;
