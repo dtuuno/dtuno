@@ -109,13 +109,18 @@ jobs:
 
       # Scan the exact SHA-tagged image built above. A failure in this job
       # prevents the dependent deploy job from running.
+      # Pinned to a commit SHA: trivy-action's tags were rewritten to malicious
+      # commits in March 2026 (CVE-2026-33634), so tags alone can't be trusted.
+      # ignore-unfixed: findings with no released fix (mostly in the base OS)
+      # can't be patched by us, so they don't block deploys.
       - name: Scan image for vulnerabilities
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE_REPO }}:${{ github.sha }}
           format: table
           vuln-type: os,library
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
 
   deploy:
