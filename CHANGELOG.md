@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/dtuuno/dtuno/compare/v0.3.2...v0.4.0) (2026-11-26)
+
+
+### Features
+
+* npm audit ([b577589](https://github.com/dtuuno/dtuno/commit/b57758901029bdae23cdd2102e0c35235b00b825))
+
+
+### Bug Fixes
+
+* check socket tokens include a newly joined lobby ([66dd652](https://github.com/dtuuno/dtuno/commit/66dd652b621489d063fcb97ee453e99e24dcdacc))
+* notify all sockets about lobby list changes ([88c79f4](https://github.com/dtuuno/dtuno/commit/88c79f46a03581a7d3de5d05f08c4afc0c0e113c))
+* remove npm from runtime image ([c896b0e](https://github.com/dtuuno/dtuno/commit/c896b0e9cabb9272a320b16d4bee68eab08d72e3))
+* upgrade next to 16.4.6 for critical security advisory ([a6b68a4](https://github.com/dtuuno/dtuno/commit/a6b68a4118f34fe436e4e5073456ade69b9774c9))
+
 ## [0.3.2](https://github.com/dtuuno/dtuno/compare/v0.3.1...v0.3.2) (2026-11-26)
 
 
