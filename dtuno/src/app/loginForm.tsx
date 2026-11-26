@@ -3,6 +3,10 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+} from "@/src/backend/services/authentication/passwordPolicy";
 
 export default function LoginForm() {
     const router = useRouter();
@@ -93,8 +97,17 @@ export default function LoginForm() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
+                        minLength={isRegister ? PASSWORD_MIN_LENGTH : undefined}
+                        maxLength={isRegister ? PASSWORD_MAX_LENGTH : undefined}
+                        aria-describedby={isRegister ? "passwordHint" : undefined}
                         className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-700"
                     />
+                    {isRegister && (
+                        <p id="passwordHint" className="text-xs text-zinc-500 dark:text-zinc-400">
+                            {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A few
+                            unrelated words work well.
+                        </p>
+                    )}
                 </div>
 
                 {isRegister && (
