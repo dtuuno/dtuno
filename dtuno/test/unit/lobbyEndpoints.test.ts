@@ -28,9 +28,9 @@ import { mockLobbyService, unoGameService } from "../mocks/mockDependencyContain
 
 const dean: UserEntity = { id: "1", username: "dean", role: "USER" };
 const phar: UserEntity = { id: "2", username: "phar", role: "USER" };
-const mallory: UserEntity = { id: "3", username: "mallory", role: "USER" };
+const moar: UserEntity = { id: "3", username: "moar", role: "USER" };
 
-// Dean hosts, Phar has joined, Mallory is a signed-in user outside the lobby.
+// Dean hosts, Phar has joined, Moar is a signed-in user outside the lobby.
 const lobby: LobbyEntity = {
     id: "lobby-1",
     name: "Test lobby",
@@ -102,7 +102,7 @@ describe("lobby endpoints authorization", () => {
     describe("DELETE /api/lobbies/[lobbyId]", () => {
         it.each([
             ["a member who is not the host", phar],
-            ["a user outside the lobby", mallory],
+            ["a user outside the lobby", moar],
         ])("returns 403 to %s and keeps the game running", async (_who, user) => {
             const before = unoGameService.getGame(lobby, Number(dean.id));
             signIn(user);
@@ -119,12 +119,12 @@ describe("lobby endpoints authorization", () => {
     describe("DELETE /api/lobbies/[lobbyId]/members/me", () => {
         it("returns 404 to a user outside the lobby and keeps the game running", async () => {
             const before = unoGameService.getGame(lobby, Number(dean.id));
-            signIn(mallory);
+            signIn(moar);
 
             const response = await leaveLobby(request("DELETE", "/members/me"), context);
 
             await expectError(response, 404, "NOT_A_LOBBY_MEMBER");
-            expect(mockLobbyService.leaveLobby).toHaveBeenCalledWith(lobby.id, Number(mallory.id));
+            expect(mockLobbyService.leaveLobby).toHaveBeenCalledWith(lobby.id, Number(moar.id));
             expect(unoGameService.getGame(lobby, Number(dean.id))).toEqual(before);
             expect(notifyLobbyChanges).not.toHaveBeenCalled();
         });
@@ -132,7 +132,7 @@ describe("lobby endpoints authorization", () => {
 
     describe("POST /api/lobbies/[lobbyId]/members", () => {
         it("returns 409 when joining a lobby whose game has started", async () => {
-            signIn(mallory);
+            signIn(moar);
 
             const response = await joinLobby(request("POST", "/members"), context);
 
