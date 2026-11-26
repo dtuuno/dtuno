@@ -13,7 +13,12 @@ export default async function Home() {
       userId={session.user.id}
     />
   ) : (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16 font-sans dark:bg-black">
+    <main className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden bg-[#080b17] px-4 py-16 font-sans text-white">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -left-40 -top-52 size-[32rem] rounded-full bg-red-700/15 blur-[110px]" />
+        <div className="absolute -right-32 top-1/3 size-[28rem] rounded-full bg-indigo-600/15 blur-[120px]" />
+        <div className="absolute bottom-[-20rem] left-1/3 size-[34rem] rounded-full bg-rose-800/10 blur-[120px]" />
+      </div>
       <LoginForm />
     </main>
   );

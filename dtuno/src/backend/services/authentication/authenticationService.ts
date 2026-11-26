@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import type { UserEntity, UserRole } from "../../model/userEntity";
 import type { UserRepository } from "../interfaces/userRepositoryInterface";
 import type { AuthenticationServiceInterface } from "../interfaces/authenticationServiceInterface";
+import { PASSWORD_MAX_LENGTH, validateNewPassword } from "./passwordPolicy";
 
 const scrypt = promisify(scryptCallback);
 
@@ -28,9 +29,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
             throw new Error("Username is required");
         }
 
-        if (password.length < 6) {
-            throw new Error("Password must be at least 6 characters long");
-        }
+        validateNewPassword(password, normalizedUsername);
 
         const existing = await this.userRepository.findByUsername(normalizedUsername);
 
@@ -52,6 +51,11 @@ export class AuthenticationService implements AuthenticationServiceInterface {
     }
 
     async verifyCredentials(username: string, password: string): Promise<UserEntity | null> {
+        // No valid account can have a longer password, so skip the scrypt work.
+        if (password.length > PASSWORD_MAX_LENGTH) {
+            return null;
+        }
+
         const normalizedUsername = username.trim().toLowerCase();
 
         const user = await this.userRepository.findByUsername(normalizedUsername);

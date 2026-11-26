@@ -74,7 +74,7 @@ describe("POST /api/auth/register", () => {
 
     it("returns 400 for service validation errors", async () => {
         mockAuthenticationService.registerUser.mockRejectedValue(
-            new Error("Password must be at least 6 characters long"),
+            new Error("Password must be at least 15 characters long"),
         );
 
         const response = await POST(
@@ -83,7 +83,7 @@ describe("POST /api/auth/register", () => {
 
         expect(response.status).toBe(400);
         await expect(response.json()).resolves.toEqual({
-            error: "Password must be at least 6 characters long",
+            error: "Password must be at least 15 characters long",
         });
     });
 });
