@@ -29,7 +29,7 @@ export class AuthenticationService implements AuthenticationServiceInterface {
             throw new Error("Username is required");
         }
 
-        validateNewPassword(password);
+        validateNewPassword(password, normalizedUsername);
 
         const existing = await this.userRepository.findByUsername(normalizedUsername);
 

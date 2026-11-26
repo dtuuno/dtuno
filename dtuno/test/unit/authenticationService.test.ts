@@ -52,12 +52,22 @@ describe("AuthenticationService", () => {
         const userRepository = new MockUserRepository();
         const service = new AuthenticationService(userRepository);
 
-        await expect(service.registerUser("alice", "b".repeat(15))).resolves.toMatchObject({
-            username: "alice",
-        });
-        await expect(service.registerUser("bob", "c".repeat(128))).resolves.toMatchObject({
-            username: "bob",
-        });
+        await expect(
+            service.registerUser("alice", VALID_PASSWORD.slice(0, 15)),
+        ).resolves.toMatchObject({ username: "alice" });
+        await expect(
+            service.registerUser("bob", VALID_PASSWORD.padEnd(128, "x")),
+        ).resolves.toMatchObject({ username: "bob" });
+    });
+
+    it("rejects a password based on the normalized username", async () => {
+        const userRepository = new MockUserRepository();
+        const service = new AuthenticationService(userRepository);
+
+        await expect(service.registerUser("  Alice ", "alice-password-1")).rejects.toThrow(
+            "Password must not be based on your username or the site name",
+        );
+        expect(userRepository.create).not.toHaveBeenCalled();
     });
 
     it("rejects an already registered username", async () => {
