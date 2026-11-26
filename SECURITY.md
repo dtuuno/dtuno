@@ -12,6 +12,12 @@ docker compose up --build
 Then open **https://localhost** (not port 3000 — the Caddy proxy serves
 HTTPS on the standard port).
 
+In **production** the same `Caddyfile` and proxy container are used
+(`docker-compose.prod.yml`); the only difference is that `SITE_HOST` is set
+to the server's public IP (written into the server's `.env` automatically by
+`deploy.sh`), so the certificate is issued for `https://<server-ip>` instead
+of `https://localhost`. Everything below applies identically.
+
 Your browser will show a certificate warning. That is expected: we have no
 domain, so no public certificate authority will issue us a certificate.
 Instead the `caddy` container acts as its **own small certificate authority**

@@ -29,6 +29,7 @@ Downtime: a few seconds during the container swap only — the image pull and DB
 | `.github/workflows/cd.yml` | The CD workflow: builds images, runs migrations (SSH tunnel), deploys |
 | `deploy.sh` | Runs on the server: pin → pull → swap → verify → rollback |
 | `docker-compose.prod.yml` | Production compose — pulls a tagged image, no `build:`, DB not exposed to the internet |
+| `Caddyfile` | TLS reverse proxy: self-signed HTTPS for the server IP, HTTP→HTTPS redirect |
 
 ---
 
@@ -109,6 +110,11 @@ POSTGRES_USER=dtuno
 POSTGRES_PASSWORD=<generate a strong password>
 POSTGRES_DB=dtuno
 
+# Hostname/IP the Caddy reverse proxy signs its self-signed TLS certificate
+# for — the public address users browse to. deploy.sh detects this
+# automatically (via api.ipify.org); edit it if detection guesses wrong.
+SITE_HOST=<server-ip>
+
 # Which image version is deployed. deploy.sh rewrites this line on every deploy.
 APP_IMAGE_TAG=latest
 ```
@@ -177,9 +183,15 @@ Both jobs green, and the **Verify** step prints something like:
 
 ```
 ghcr.io/you/unoonlinedevops:v0.1.0 Up 20 seconds (healthy)
+dtuno-caddy Up 20 seconds
 ```
 
-Your app is live on `http://<server-ip>:3000`. Subsequent deploys: create a new tag, run the workflow again with the new tag.
+Your app is live on **`https://<server-ip>`** — plain `http://` requests are
+redirected to HTTPS by the Caddy proxy. Browsers show a certificate warning
+because the certificate is self-signed (no domain): that is expected, and
+your machine can remove it by importing Caddy's root certificate — see
+[SECURITY.md](./SECURITY.md). Subsequent deploys: create a new tag, run the
+workflow again with the new tag.
 
 ---
 
@@ -209,9 +221,18 @@ To save disk space, every successful deploy keeps only the live image plus the *
 docker compose -f docker-compose.prod.yml ps                 # what's running & healthy?
 docker logs -f dtuno-app                                     # app logs
 docker logs -f dtuno-db                                      # database logs
+docker logs -f dtuno-caddy                                   # TLS proxy logs
 grep APP_IMAGE_TAG .env                                      # which version is deployed?
 ```
 
+- **Browser shows a certificate warning** → expected with the self-signed
+  certificate; import Caddy's root CA on your machine
+  ([SECURITY.md](./SECURITY.md)) or click through. Traffic is still fully
+  encrypted.
+- **HTTPS fails / wrong certificate** → check that `grep SITE_HOST .env`
+  matches the address you browse to, then
+  `docker compose -f docker-compose.prod.yml up -d caddy` to recreate the
+  proxy.
 - **Workflow fails at "Run deploy script"** → SSH problem. Check `DEPLOY_HOST`/`DEPLOY_USER` secrets and that the public key is in `/home/deploy/.ssh/authorized_keys`.
 - **Fails at image pull on server** → private image + not logged in on the server → the workflow pipes a short-lived GITHUB_TOKEN into `docker login ghcr.io` on the server automatically; if this keeps failing, check the package visibility.
 - **Fails at a migration step in CI** → `db:migrate` prompted or the SSH tunnel dropped. The deploy never started, so the old version is still serving — fix and rerun the workflow.

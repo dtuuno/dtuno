@@ -1,14 +1,17 @@
 # Local HTTPS reverse proxy (see SECURITY.md for details).
 #
 # We have no domain, so Caddy acts as its own mini certificate authority
-# ("tls internal") and self-signs a certificate for localhost. Browsers
-# will show a warning you can click through (or remove permanently —
-# see SECURITY.md). The certificate makes Auth.js mark its cookies Secure.
+# ("tls internal") and self-signs a certificate. Browsers will show a
+# warning you can click through (or remove permanently — see SECURITY.md).
+# The certificate makes Auth.js mark its cookies Secure.
 #
-# Port 80 (the automatic http->https redirect) is not published: on
-# Windows it is usually reserved by Hyper-V/WSL. Just open
-# https://localhost directly.
-localhost {
+# SITE_HOST selects which hostname/IP the certificate is issued for:
+#   * local development: "localhost" (default; dev compose sets nothing)
+#   * production:         the server's public IP (set by docker-compose.prod.yml)
+#
+# Port 80 (the automatic http->https redirect) is not published in dev:
+# on Windows it is usually reserved by Hyper-V/WSL. Production publishes it.
+{$SITE_HOST:localhost} {
 	tls internal
 	reverse_proxy dtuno-app:3000
 }
