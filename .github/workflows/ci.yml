@@ -54,6 +54,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit
 
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+
       - name: Sync virtual DB
         run: npm run db:sync
 

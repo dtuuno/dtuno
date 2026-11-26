@@ -107,6 +107,17 @@ jobs:
             ${{ env.IMAGE_REPO }}:${{ steps.tag.outputs.tag }}
             ${{ env.IMAGE_REPO }}:${{ github.sha }}
 
+      # Scan the exact SHA-tagged image built above. A failure in this job
+      # prevents the dependent deploy job from running.
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_REPO }}:${{ github.sha }}
+          format: table
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
   deploy:
     name: Deploy to Production
     runs-on: ubuntu-latest
