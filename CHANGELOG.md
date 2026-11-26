@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.0](https://github.com/dtuuno/dtuno/compare/v0.2.4...v0.3.0) (2026-11-26)
+
+
+### Features
+
+* add authorization tests for game endpoints ([04cae4a](https://github.com/dtuuno/dtuno/commit/04cae4abe23b9493e0636e1339c1f4ffe81d3283))
+* add authorization tests for lobby endpoints ([f018440](https://github.com/dtuuno/dtuno/commit/f018440e0904ea92fcc6c2685fb2beab19770bb4))
+* added to many request message ([7b81245](https://github.com/dtuuno/dtuno/commit/7b812452baa82d97dbe65fe10566e7e7bc5c1460))
+* Enable caddy on prod ([6838da0](https://github.com/dtuuno/dtuno/commit/6838da052601623783cc083b4efd85a6f050f460))
+* Enable HTTPS through caddy proxy (docker only) and harden cookies ([fd94af2](https://github.com/dtuuno/dtuno/commit/fd94af2a12004af038a4dd6d27b59bb548678747))
+* rate limiting in the proxy ([c8f7017](https://github.com/dtuuno/dtuno/commit/c8f7017ea7f76466f03dc26810da32eaab40bc01))
+* real publish-subscribe ([8ab05fa](https://github.com/dtuuno/dtuno/commit/8ab05faaa9ef18cabc481264f8fff81808cb0070))
+* real publish-subscribe ([0418185](https://github.com/dtuuno/dtuno/commit/04181859d0c8c058762a20abfdab9f1d1134910a))
+* reject repeated and username-based passwords ([3bc807d](https://github.com/dtuuno/dtuno/commit/3bc807d62e1655085bb6b3226816e637b66bbb92))
+* require 15-128 character passwords ([eaf1dc0](https://github.com/dtuuno/dtuno/commit/eaf1dc0645d881d67558ce5382e02e89cbbf9dad))
+* show password requirements on register form ([6c77421](https://github.com/dtuuno/dtuno/commit/6c7742162090d271fb50214868e2e022c329fd4b))
+
+
+### Bug Fixes
+
+* ci runs migrate instead of sync ([a8ae6b3](https://github.com/dtuuno/dtuno/commit/a8ae6b3f617aca9cd895eb2dda29ffd9de69fbd5))
+* ci runs migrate instead of sync ([0090aab](https://github.com/dtuuno/dtuno/commit/0090aabf7d45b1c1f9960e82241eed6ec6b99463))
+* match login page to app theme ([d7082f4](https://github.com/dtuuno/dtuno/commit/d7082f45cb303dcae127a57b9756b078b4d6100e))
+
 ## [0.2.4](https://github.com/dtuuno/dtuno/compare/v0.2.3...v0.2.4) (2026-11-12)
 
 
