@@ -33,6 +33,17 @@ ENV NODE_ENV=production \
 # Non-root user for security
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
 
+# The base image ships npm, npx, corepack and Yarn, but nothing runs them at
+# runtime. Removing them keeps their bundled dependencies, and the CVEs Trivy
+# finds in them, out of the production image.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+        /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+
+# Node ignores SIGTERM when it runs as PID 1, so `docker stop` would end in a
+# forced kill. tini runs as PID 1 and forwards the signal to Node instead.
+RUN apk add --no-cache tini
+
 # Copy production dependencies and build output
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
@@ -50,4 +61,6 @@ USER nextjs
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+# Same as `npm start`, but without npm (removed above).
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "server.mjs"]
