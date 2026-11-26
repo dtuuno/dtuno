@@ -11,6 +11,7 @@
 #
 # Port 80 (the automatic http->https redirect) is not published in dev:
 # on Windows it is usually reserved by Hyper-V/WSL. Production publishes it.
+
 {
 	# Clients do NOT send SNI when connecting by IP address (RFC 6066), so
 	# Caddy cannot know which certificate to serve and the TLS handshake
