@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.2](https://github.com/dtuuno/dtuno/compare/v0.3.1...v0.3.2) (2026-11-26)
+
+
+### Bug Fixes
+
+* Down all containers before up to force a fresh creation on them ([64f1348](https://github.com/dtuuno/dtuno/commit/64f13486d5c2f0a1407fa8220d545b5411b3b7b7))
+* Down all containers before up to force a fresh creation on them ([ddc727f](https://github.com/dtuuno/dtuno/commit/ddc727fd54f24f7924f1e81f00b28e3a555b4a35))
+
 ## [0.3.1](https://github.com/dtuuno/dtuno/compare/v0.3.0...v0.3.1) (2026-11-26)
 
 
