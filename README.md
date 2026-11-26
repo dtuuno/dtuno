@@ -35,7 +35,7 @@ npm run db:sync
 npm run dev
 ```
 
-The app is available at [http://localhost:3000](http://localhost:3000). To run the app and database together as containers instead, configure the root `.env` and run `docker compose up --build`.
+The app is available at [http://localhost:3000](http://localhost:3000). To run the app and database together as containers instead, configure the root `.env` (it also needs an `AUTH_SECRET`) and run `docker compose up --build` — the stack is then served with HTTPS at [https://localhost](https://localhost) through the Caddy proxy (self-signed certificate, see [SECURITY.md](./SECURITY.md) for the certificate warning and the cookie flags it enables).
 
 ## How it fits together
 
