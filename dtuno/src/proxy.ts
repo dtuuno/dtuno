@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
 import { auth } from "./backend/services/authentication/auth";
 
 const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -53,16 +54,8 @@ function isPublicPath(pathname: string): boolean {
     return PUBLIC_STATIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-export default auth((request) => {
+const authenticatedProxy = auth((request) => {
     const { pathname } = request.nextUrl;
-
-    if (isRateLimitedAuthRequest(request)) {
-        const retryAfter = Math.ceil(AUTH_RATE_LIMIT_WINDOW_MS / 1000);
-        return Response.json(
-            { error: { code: "RATE_LIMITED", message: "Too many authentication attempts. Try again later." } },
-            { status: 429, headers: { "Retry-After": String(retryAfter) } },
-        );
-    }
 
     if (isPublicPath(pathname)) {
         return NextResponse.next();
@@ -80,7 +73,23 @@ export default auth((request) => {
     }
 
     return NextResponse.redirect(new URL("/", request.url));
-});
+}) as unknown as (request: NextRequest, event: NextFetchEvent) => Promise<Response>;
+
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
+    if (isRateLimitedAuthRequest(request)) {
+        const retryAfter = Math.ceil(AUTH_RATE_LIMIT_WINDOW_MS / 1000);
+        const message = "Too many authentication attempts. Try again later.";
+        const body = request.nextUrl.pathname === "/api/auth/callback/credentials"
+            ? { url: new URL("/api/auth/signin?error=RateLimited", request.url).toString() }
+            : { error: message };
+        return Response.json(
+            body,
+            { status: 429, headers: { "Retry-After": String(retryAfter) } },
+        );
+    }
+
+    return authenticatedProxy(request, event);
+}
 
 // For the proxy config we need to match all paths except for the static files and the uno path.
 // The static files are served from the _next/static and _next/image paths, and the uno path is used for the Uno game.
