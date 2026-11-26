@@ -7,16 +7,20 @@ import { LobbyError } from "./lobbyError";
 const LOBBY_CAPACITY = 4 as const;
 const ONE_LOBBY_PER_USER_CONSTRAINT = "lobbyMember_userId_key";
 
-function toUserEntity(user: { id: number; username: string }): UserEntity {
-    return { id: String(user.id), username: user.username };
+function toUserEntity(user: { id: number; username: string; role: string }): UserEntity {
+    return {
+        id: String(user.id),
+        username: user.username,
+        role: user.role === "ADMIN" ? "ADMIN" : "USER",
+    };
 }
 
 function toLobbyEntity(lobby: {
     id: string;
     name: string;
     createdAt: string;
-    owner: { id: number; username: string } | null;
-    members: { user: { id: number; username: string } | null }[];
+    owner: { id: number; username: string; role: string } | null;
+    members: { user: { id: number; username: string; role: string } | null }[];
 }): LobbyEntity {
     if (!lobby.owner) {
         throw new Error(`Lobby ${lobby.id} has no owner.`);
@@ -49,9 +53,9 @@ async function loadLobby(
 ) {
     return client.public.Lobby
         .where({ id: lobbyId })
-        .include("owner", (owner) => owner.select("id", "username"))
+        .include("owner", (owner) => owner.select("id", "username", "role"))
         .include("members", (members) =>
-            members.include("user", (user) => user.select("id", "username")),
+            members.include("user", (user) => user.select("id", "username", "role")),
         )
         .first();
 }
@@ -112,9 +116,9 @@ export class PrismaLobbyRepository implements LobbyRepository {
 
     async listAvailable(): Promise<LobbyEntity[]> {
         const lobbies = await db.orm.public.Lobby
-            .include("owner", (owner) => owner.select("id", "username"))
+            .include("owner", (owner) => owner.select("id", "username", "role"))
             .include("members", (members) =>
-                members.include("user", (user) => user.select("id", "username")),
+                members.include("user", (user) => user.select("id", "username", "role")),
             )
             .all();
 
@@ -133,9 +137,9 @@ export class PrismaLobbyRepository implements LobbyRepository {
             .where({ userId })
             .include("lobby", (lobby) =>
                 lobby
-                    .include("owner", (owner) => owner.select("id", "username"))
+                    .include("owner", (owner) => owner.select("id", "username", "role"))
                     .include("members", (members) =>
-                        members.include("user", (user) => user.select("id", "username")),
+                        members.include("user", (user) => user.select("id", "username", "role")),
                     ),
             )
             .first();

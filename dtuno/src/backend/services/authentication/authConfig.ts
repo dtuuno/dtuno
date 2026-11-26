@@ -19,7 +19,7 @@ export async function authorizeCredentials(
         return null;
     }
 
-    return { id: user.id, username: user.username };
+    return { id: user.id, username: user.username, role: user.role };
 }
 
 export function createAuthConfig(
@@ -44,6 +44,7 @@ export function createAuthConfig(
                 if (user) {
                     token.id = user.id;
                     token.username = user.username;
+                    token.role = user.role;
                 }
                 return token;
             },
@@ -53,6 +54,9 @@ export function createAuthConfig(
                 }
                 if (typeof token.username === "string") {
                     session.user.username = token.username;
+                }
+                if (token.role === "USER" || token.role === "ADMIN") {
+                    session.user.role = token.role;
                 }
                 return session;
             },

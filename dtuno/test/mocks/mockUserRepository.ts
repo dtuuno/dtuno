@@ -12,9 +12,10 @@ export class MockUserRepository implements UserRepository {
             id: this.nextId++,
             username,
             password,
+            role: "USER",
         };
         this.users.set(username, user);
-        return { id: user.id, username: user.username };
+        return { id: user.id, username: user.username, role: user.role };
     });
 
     addUser(user: UserRecord) {
