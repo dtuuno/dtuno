@@ -17,11 +17,12 @@ vi.mock("@/src/backend/services/authentication/auth", () => ({
 
 vi.mock("@/src/backend/services/lobbies/lobbyRealtime", () => ({
     notifyLobbyChanges: vi.fn(),
+    notifyGameChanges: vi.fn(),
 }));
 
 import { GET as getGame, POST as startGame } from "@/src/app/api/lobbies/[lobbyId]/game/route";
 import { POST as postGameAction } from "@/src/app/api/lobbies/[lobbyId]/game/actions/route";
-import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
+import { notifyGameChanges, notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
 import { mockLobbyService, unoGameService } from "../mocks/mockDependencyContainer";
 
 const dean: UserEntity = { id: "1", username: "dean", role: "USER" };
@@ -160,7 +161,7 @@ describe("game endpoints authorization", () => {
 
             await expectError(response, 404, "NOT_A_LOBBY_MEMBER");
             expect(gameSnapshot()).toEqual(before);
-            expect(notifyLobbyChanges).not.toHaveBeenCalled();
+            expect(notifyGameChanges).not.toHaveBeenCalled();
         });
 
         it.each(outOfTurnMoves)("returns 409 for an out-of-turn $action", async (move) => {
@@ -173,7 +174,7 @@ describe("game endpoints authorization", () => {
 
             await expectError(response, 409, "NOT_YOUR_TURN");
             expect(gameSnapshot()).toEqual(before);
-            expect(notifyLobbyChanges).not.toHaveBeenCalled();
+            expect(notifyGameChanges).not.toHaveBeenCalled();
         });
     });
 });
