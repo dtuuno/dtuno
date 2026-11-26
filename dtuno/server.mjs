@@ -52,6 +52,9 @@ io.use(async (socket, nextConnection) => {
 });
 
 io.on("connection", (socket) => {
+    // Every socket follows the lobby list. Room names must match lobbyRealtime.ts.
+    void socket.join("lobbies");
+
     // The short-lived token only carries a lobby ID after the authenticated API
     // confirmed that its subject is a current member of that lobby.
     if (socket.data.lobbyId) {

@@ -5,7 +5,7 @@ import {
 	withAuthenticatedLobbyUser,
 } from "@/src/backend/services/lobbies/lobbyRouteHelpers";
 import { LobbyError } from "@/src/backend/services/lobbies/lobbyError";
-import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
+import { notifyGameChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
 import type { UnoGameView } from "@/src/backend/services/uno/unoGameService";
 import { Color } from "@/src/shared/Uno/Card";
 
@@ -78,7 +78,7 @@ export async function POST(request: Request, context: RouteContext) {
 				return lobbyErrorResponse(400, "INVALID_ACTION", "Choose play, draw, end, uno, or change-color.");
 		}
 
-		notifyLobbyChanges(lobbyId);
+		notifyGameChanges(lobbyId);
 		return Response.json({ game });
 	});
 }
