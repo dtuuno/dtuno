@@ -24,16 +24,16 @@ import { POST as postGameAction } from "@/src/app/api/lobbies/[lobbyId]/game/act
 import { notifyLobbyChanges } from "@/src/backend/services/lobbies/lobbyRealtime";
 import { mockLobbyService, unoGameService } from "../mocks/mockDependencyContainer";
 
-const alice: UserEntity = { id: "1", username: "alice", role: "USER" };
-const bob: UserEntity = { id: "2", username: "bob", role: "USER" };
-const mallory: UserEntity = { id: "3", username: "mallory", role: "USER" };
+const dean: UserEntity = { id: "1", username: "dean", role: "USER" };
+const phar: UserEntity = { id: "2", username: "phar", role: "USER" };
+const moar: UserEntity = { id: "3", username: "moar", role: "USER" };
 
-// Alice hosts, Bob has joined, Mallory is a signed-in user outside the lobby.
+// Dean hosts, Phar has joined, Moar is a signed-in user outside the lobby.
 const lobby: LobbyEntity = {
     id: "lobby-1",
     name: "Test lobby",
-    owner: alice,
-    members: [alice, bob],
+    owner: dean,
+    members: [dean, phar],
     memberCount: 2,
     capacity: 4,
     createdAt: new Date(0).toISOString(),
@@ -62,12 +62,12 @@ function postRequest(path: string, body: unknown) {
 }
 
 function startAsHost() {
-    unoGameService.startGame(lobby, Number(alice.id));
+    unoGameService.startGame(lobby, Number(dean.id));
 }
 
 /** Both players' views, used to check that a rejected request changed nothing. */
 function gameSnapshot() {
-    return [alice, bob].map((user) => unoGameService.getGame(lobby, Number(user.id)));
+    return [dean, phar].map((user) => unoGameService.getGame(lobby, Number(user.id)));
 }
 
 async function expectError(response: Response, status: number, code: string) {
@@ -96,7 +96,7 @@ describe("game endpoints authorization", () => {
 
         it("returns 404 to a user outside the lobby", async () => {
             startAsHost();
-            signIn(mallory);
+            signIn(moar);
 
             const response = await getGame(new Request("http://localhost"), context);
 
@@ -105,24 +105,24 @@ describe("game endpoints authorization", () => {
 
         it("returns only the signed-in player's own view", async () => {
             startAsHost();
-            signIn(bob);
+            signIn(phar);
 
             // Identity comes from the session, so asking for the host's id changes nothing.
             const response = await getGame(
-                new Request(`http://localhost/api/lobbies/${lobby.id}/game?userId=${alice.id}`),
+                new Request(`http://localhost/api/lobbies/${lobby.id}/game?userId=${dean.id}`),
                 context,
             );
 
             expect(response.status).toBe(200);
             const { game } = await response.json();
-            expect(game).toEqual(unoGameService.getGame(lobby, Number(bob.id)));
-            expect(game.players.find((player: { isYou: boolean }) => player.isYou).id).toBe(bob.id);
+            expect(game).toEqual(unoGameService.getGame(lobby, Number(phar.id)));
+            expect(game.players.find((player: { isYou: boolean }) => player.isYou).id).toBe(phar.id);
         });
     });
 
     describe("POST /api/lobbies/[lobbyId]/game", () => {
         it("returns 404 when a user outside the lobby tries to start the game", async () => {
-            signIn(mallory);
+            signIn(moar);
 
             const response = await startGame(postRequest("/game", { action: "start" }), context);
 
@@ -132,7 +132,7 @@ describe("game endpoints authorization", () => {
         });
 
         it("returns 403 when a member who is not the host tries to start the game", async () => {
-            signIn(bob);
+            signIn(phar);
 
             const response = await startGame(postRequest("/game", { action: "start" }), context);
 
@@ -154,7 +154,7 @@ describe("game endpoints authorization", () => {
         it("returns 404 when a user outside the lobby makes a move", async () => {
             startAsHost();
             const before = gameSnapshot();
-            signIn(mallory);
+            signIn(moar);
 
             const response = await postGameAction(postRequest("/game/actions", { action: "draw" }), context);
 
@@ -165,9 +165,9 @@ describe("game endpoints authorization", () => {
 
         it.each(outOfTurnMoves)("returns 409 for an out-of-turn $action", async (move) => {
             startAsHost();
-            expect(unoGameService.getGame(lobby, Number(bob.id))?.currentPlayerId).toBe(alice.id);
+            expect(unoGameService.getGame(lobby, Number(phar.id))?.currentPlayerId).toBe(dean.id);
             const before = gameSnapshot();
-            signIn(bob);
+            signIn(phar);
 
             const response = await postGameAction(postRequest("/game/actions", move), context);
 

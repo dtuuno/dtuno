@@ -8,9 +8,9 @@ import { Card, CardType, Color } from "@/src/shared/Uno/Card";
 type GameStore = NonNullable<ConstructorParameters<typeof UnoGameService>[0]>;
 type Move = (service: UnoGameService, lobbyId: string, userId: number) => unknown;
 
-const alice: UserEntity = { id: "1", username: "alice", role: "USER" };
-const bob: UserEntity = { id: "2", username: "bob", role: "USER" };
-const mallory: UserEntity = { id: "3", username: "mallory", role: "USER" };
+const dean: UserEntity = { id: "1", username: "dean", role: "USER" };
+const phar: UserEntity = { id: "2", username: "phar", role: "USER" };
+const moar: UserEntity = { id: "3", username: "moar", role: "USER" };
 
 const moves: [string, Move][] = [
     ["play a card", (service, lobbyId, userId) => service.playCard(lobbyId, userId, 0)],
@@ -32,12 +32,12 @@ function lobbyWith(members: UserEntity[]): LobbyEntity {
     };
 }
 
-/** Alice hosts and starts a two-player game with Bob. Alice takes the first turn. */
+/** Dean hosts and starts a two-player game with Phar. Dean takes the first turn. */
 function startedGame() {
     const games: GameStore = new Map();
     const service = new UnoGameService(games);
-    const lobby = lobbyWith([alice, bob]);
-    service.startGame(lobby, Number(alice.id));
+    const lobby = lobbyWith([dean, phar]);
+    service.startGame(lobby, Number(dean.id));
     return { service, lobby, active: games.get(lobby.id)! };
 }
 
@@ -59,9 +59,9 @@ function numberCards(color: Color): Card[] {
 describe("UnoGameService authorization", () => {
     it("only lets the lobby host start a game", () => {
         const service = new UnoGameService(new Map());
-        const lobby = lobbyWith([alice, bob]);
+        const lobby = lobbyWith([dean, phar]);
 
-        expectLobbyError(() => service.startGame(lobby, Number(bob.id)), "NOT_LOBBY_OWNER", 403);
+        expectLobbyError(() => service.startGame(lobby, Number(phar.id)), "NOT_LOBBY_OWNER", 403);
         expect(service.hasGame(lobby.id)).toBe(false);
     });
 
@@ -69,7 +69,7 @@ describe("UnoGameService authorization", () => {
         const { service, lobby } = startedGame();
 
         expectLobbyError(
-            () => service.getGame(lobby, Number(mallory.id)),
+            () => service.getGame(lobby, Number(moar.id)),
             "NOT_A_LOBBY_MEMBER",
             404,
         );
@@ -80,7 +80,7 @@ describe("UnoGameService authorization", () => {
         const before = structuredClone(active.game);
 
         expectLobbyError(
-            () => move(service, lobby.id, Number(mallory.id)),
+            () => move(service, lobby.id, Number(moar.id)),
             "NOT_A_GAME_PLAYER",
             403,
         );
@@ -89,10 +89,10 @@ describe("UnoGameService authorization", () => {
 
     it.each(moves)("rejects a player trying to %s out of turn", (_name, move) => {
         const { service, lobby, active } = startedGame();
-        expect(service.getGame(lobby, Number(bob.id))?.currentPlayerId).toBe(alice.id);
+        expect(service.getGame(lobby, Number(phar.id))?.currentPlayerId).toBe(dean.id);
         const before = structuredClone(active.game);
 
-        expectLobbyError(() => move(service, lobby.id, Number(bob.id)), "NOT_YOUR_TURN", 409);
+        expectLobbyError(() => move(service, lobby.id, Number(phar.id)), "NOT_YOUR_TURN", 409);
         expect(active.game).toEqual(before);
     });
 
@@ -102,32 +102,32 @@ describe("UnoGameService authorization", () => {
         active.game.players[1]!.cardPile.cards = numberCards(Color.Blue);
         active.game.discardPile.cards = [new Card(Color.Yellow, CardType.Number, 9)];
 
-        const aliceView = service.getGame(lobby, Number(alice.id))!;
-        const bobView = service.getGame(lobby, Number(bob.id))!;
+        const deanView = service.getGame(lobby, Number(dean.id))!;
+        const pharView = service.getGame(lobby, Number(phar.id))!;
 
-        expect(aliceView.hand.map((card) => card.asset)).toEqual(
+        expect(deanView.hand.map((card) => card.asset)).toEqual(
             [1, 2, 3, 4, 5, 6, 7].map((value) => `Red_${value}`),
         );
-        expect(bobView.hand.map((card) => card.asset)).toEqual(
+        expect(pharView.hand.map((card) => card.asset)).toEqual(
             [1, 2, 3, 4, 5, 6, 7].map((value) => `Blue_${value}`),
         );
 
         // Other players are reduced to a card count; nothing else about their cards leaks.
-        expect(aliceView.players.find((player) => player.id === bob.id)).toEqual({
-            id: bob.id,
-            name: bob.username,
+        expect(deanView.players.find((player) => player.id === phar.id)).toEqual({
+            id: phar.id,
+            name: phar.username,
             cardCount: 7,
             isCurrent: false,
             isYou: false,
         });
-        expect(bobView.players.find((player) => player.id === alice.id)).toEqual({
-            id: alice.id,
-            name: alice.username,
+        expect(pharView.players.find((player) => player.id === dean.id)).toEqual({
+            id: dean.id,
+            name: dean.username,
             cardCount: 7,
             isCurrent: true,
             isYou: false,
         });
-        expect(JSON.stringify(aliceView)).not.toContain("Blue");
-        expect(JSON.stringify(bobView)).not.toContain("Red");
+        expect(JSON.stringify(deanView)).not.toContain("Blue");
+        expect(JSON.stringify(pharView)).not.toContain("Red");
     });
 });
