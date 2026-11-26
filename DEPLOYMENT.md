@@ -20,7 +20,7 @@ git tag v1.2.3  →  Actions tab → Run workflow (CD, enter tag)
 
 Before migrations and the swap, the workflow also `scp`s the freshly checked-out `deploy.sh` and `docker-compose.prod.yml` to the server: the server's own copy is whatever the last-deployed tag contained, so it must be updated from this deploy's tag *before* it is run (fresh `--init-env` paths, tunnel port mapping, etc.).
 
-Downtime: a few seconds during the container swap only — the image pull and DB migration happen while the old container is still running.
+Downtime: the whole stack is recreated on each deploy (the image pull and DB migration happen while the old version is still running; then `docker compose down` + `up -d --wait` rebuilds everything from the files that deploy shipped, so no stale configuration can survive). Expect tens of seconds of unavailability per deploy — an accepted trade-off for the guarantee that every deploy fully applies.
 
 **Files involved:**
 
