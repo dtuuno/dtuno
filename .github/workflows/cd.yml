@@ -164,10 +164,10 @@ jobs:
       # this script and docker-compose.prod.yml, kept in sync from the tag
       # being deployed (this job checked it out). Push them before anything
       # uses them.
-      - name: Sync deploy script and compose file to server
+      - name: Sync deploy script, compose file and Caddyfile to server
         run: |
           scp -o StrictHostKeyChecking=accept-new \
-            deploy.sh docker-compose.prod.yml \
+            deploy.sh docker-compose.prod.yml Caddyfile \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/dtuno/
 
       # Seeds .env on first deploy (deploy.sh --init-env) and lets migrations
@@ -220,5 +220,6 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=accept-new \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            "curl -fsS --max-time 10 http://localhost:3000/ > /dev/null \
-              && docker ps --filter name=dtuno-app --format '{{.Image}} {{.Status}}'"
+            "curl -fsS --max-time 10 http://127.0.0.1:3000/ > /dev/null \
+              && docker ps --filter name=dtuno-app --format '{{.Image}} {{.Status}}' \
+              && docker ps --filter name=dtuno-caddy --format '{{.Names}} {{.Status}}'"

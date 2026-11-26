@@ -13,7 +13,11 @@ services:
     image: ghcr.io/dtuuno/dtuno:${APP_IMAGE_TAG:-latest}
     container_name: dtuno-app
     ports:
-      - "3000:3000"
+      # Loopback ONLY (not reachable from the internet). The Caddy proxy
+      # (below) is the public entry point on 80/443. The loopback mapping
+      # keeps http://127.0.0.1:3000 alive for the deploy script's direct
+      # health check.
+      - "127.0.0.1:3000:3000"
     env_file:
       - .env
     environment:
@@ -33,6 +37,32 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+
+  # TLS reverse proxy — same as the local setup (see SECURITY.md), but the
+  # certificate is issued for SITE_HOST, the server's public IP, since we
+  # have no domain. The only container with public ports: http://$SITE_HOST
+  # redirects to https://$SITE_HOST, which proxies to the app.
+  caddy:
+    image: caddy:2-alpine
+    container_name: dtuno-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Certificate hostname. REQUIRED: fails with a clear error if not
+      # set. deploy.sh writes this into .env on first deploy (detected
+      # public IP, editable); set it manually if detection guesses wrong.
+      SITE_HOST: ${SITE_HOST:?SITE_HOST is not set — add the server's public IP to .env (the Caddy proxy issues its TLS certificate for it)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Keeps the generated root certificate stable across restarts, so
+      # clients that imported it once keep trusting new leafs.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      dtuno-app:
+        condition: service_started
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
@@ -59,3 +89,5 @@ services:
 
 volumes:
   postgres_data:
+  caddy_data:
+  caddy_config:
