@@ -7,6 +7,8 @@ import { LobbyError } from "./lobbyError";
 const LOBBY_CAPACITY = 4 as const;
 const ONE_LOBBY_PER_USER_CONSTRAINT = "lobbyMember_userId_key";
 
+type LobbyRepositoryDatabase = Pick<typeof db, "transaction">;
+
 function toUserEntity(user: { id: number; username: string; role: string }): UserEntity {
     return {
         id: String(user.id),
@@ -81,6 +83,8 @@ async function lockLobby(
 }
 
 export class PrismaLobbyRepository implements LobbyRepository {
+    constructor(private readonly database: LobbyRepositoryDatabase = db) {}
+
     async create(userId: number, name: string): Promise<LobbyEntity> {
         try {
             return await db.transaction(async (tx) => {
@@ -201,7 +205,7 @@ export class PrismaLobbyRepository implements LobbyRepository {
     }
 
     async leave(lobbyId: string, userId: number): Promise<void> {
-        await db.transaction(async (tx) => {
+        await this.database.transaction(async (tx) => {
             const lobby = await lockLobby(tx, lobbyId);
             const membership = await tx.orm.public.LobbyMember
                 .where({ lobbyId, userId })

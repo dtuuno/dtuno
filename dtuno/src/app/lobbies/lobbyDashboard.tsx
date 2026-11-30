@@ -326,6 +326,16 @@ export default function LobbyDashboard({
     }
 
     async function handleSignOut() {
+        if (lobby) {
+            try {
+                await requestJson<void>(
+                    `/api/lobbies/${encodeURIComponent(lobby.id)}/members/me`,
+                    { method: "DELETE" },
+                );
+            } catch (leaveError) {
+                console.error("Could not leave the lobby before signing out.", leaveError);
+            }
+        }
         await signOut({ redirect: false });
         dispatch({ type: "app/reset" });
         router.replace("/");
