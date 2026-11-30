@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/dtuuno/dtuno/compare/v0.4.0...v0.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* leave lobby on sign out ([cc81732](https://github.com/dtuuno/dtuno/commit/cc81732c09a96068b18e6ec838984d3c22d27e7e))
+* leave lobby on sign out ([0caee2c](https://github.com/dtuuno/dtuno/commit/0caee2cd21ae4fdc0ba8c34b2b8921c33e8edfa2))
+
 ## [0.4.0](https://github.com/dtuuno/dtuno/compare/v0.3.2...v0.4.0) (2026-11-26)
 
 
