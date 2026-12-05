@@ -60,7 +60,9 @@ export default function LoginForm() {
                 return;
             }
 
-            router.replace("/lobbies");
+            // The form only renders on "/", so re-rendering the page with the
+            // new session shows the lobby home without leaving the base URL.
+            router.refresh();
         } finally {
             setLoading(false);
         }
