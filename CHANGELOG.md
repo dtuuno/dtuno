@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/dtuuno/dtuno/compare/v0.4.1...v0.4.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* update vulnerability and fix standard endpoint on register user ([889070d](https://github.com/dtuuno/dtuno/commit/889070de7020b7a8cef1d290bb642eaa761b15b9))
+* update vulnerability and fix standard endpoint on register user ([ccf53f1](https://github.com/dtuuno/dtuno/commit/ccf53f1865ee56e31ce530917f26ea3222cd3e36))
+
 ## [0.4.1](https://github.com/dtuuno/dtuno/compare/v0.4.0...v0.4.1) (2026-11-30)
 
 
